@@ -280,4 +280,20 @@ public class MindMapService {
                 edges
         );
     }
+    
+    @Transactional
+    public MindMapResponse createMindMapWithGraph(
+            String email,
+            CreateMindMapRequest request,
+            SaveGraphRequest graphRequest) {
+
+        MindMapResponse createdMindMap =
+                createMindMap(email, request);
+
+        return saveGraph(
+                email,
+                createdMindMap.id(),
+                graphRequest
+        );
+    }
 }

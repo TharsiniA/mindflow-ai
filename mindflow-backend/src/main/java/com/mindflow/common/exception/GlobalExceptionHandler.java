@@ -1,5 +1,7 @@
 package com.mindflow.common.exception;
 
+import com.mindflow.ai.exception.AiGenerationException;
+
 import com.mindflow.common.response.ErrorResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -122,5 +124,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(response);
+    }
+
+    @ExceptionHandler(AiGenerationException.class)
+    public ResponseEntity<ErrorResponse> handleAiGenerationException(
+            AiGenerationException exception,
+            HttpServletRequest request) {
+
+        ErrorResponse error = new ErrorResponse(
+                502,
+                "AI generation failed. Please try again.",
+                request.getRequestURI(),
+                LocalDateTime.now(),
+                null
+        );
+
+        return ResponseEntity.status(502).body(error);
     }
 }
