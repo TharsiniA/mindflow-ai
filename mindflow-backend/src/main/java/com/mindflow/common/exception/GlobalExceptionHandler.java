@@ -126,10 +126,13 @@ public class GlobalExceptionHandler {
                 .body(response);
     }
 
+    
     @ExceptionHandler(AiGenerationException.class)
     public ResponseEntity<ErrorResponse> handleAiGenerationException(
             AiGenerationException exception,
             HttpServletRequest request) {
+
+        System.err.println("AI Generation Error: " + exception.getMessage());
 
         ErrorResponse error = new ErrorResponse(
                 502,

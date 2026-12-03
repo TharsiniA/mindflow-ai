@@ -1,0 +1,22 @@
+package com.mindflow.notes.repository;
+
+import com.mindflow.notes.entity.StudyNote;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface StudyNoteRepository
+        extends JpaRepository<StudyNote, Long> {
+
+    List<StudyNote> findAllByUserIdOrderByUpdatedAtDesc(
+            Long userId
+    );
+
+    Optional<StudyNote> findByIdAndUserId(
+            Long id,
+            Long userId
+    );
+
+    long countByUserId(Long userId);
+}
