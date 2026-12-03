@@ -113,6 +113,7 @@ public class MindMapService {
     }
 
     // Save or replace the complete graph
+    // Save graph while preserving existing node identities
     public MindMapResponse saveGraph(
             String email,
             Long mindMapId,
@@ -122,44 +123,109 @@ public class MindMapService {
 
         validateGraph(request);
 
-        // Remove old edges before removing old nodes
+        // Load existing nodes belonging to this mind map
+        List<MindMapNode> existingNodes =
+                nodeRepository.findAllByMindMapId(mindMapId);
+
+        Map<Long, MindMapNode> existingNodeMap =
+                new HashMap<>();
+
+        for (MindMapNode node : existingNodes) {
+            existingNodeMap.put(node.getId(), node);
+        }
+
+        Set<Long> retainedNodeIds = new HashSet<>();
+
+        // Validate existing database node IDs
+        for (NodeRequest nodeRequest : request.nodes()) {
+
+            if (nodeRequest.id() != null) {
+
+                if (!existingNodeMap.containsKey(
+                        nodeRequest.id())) {
+
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Invalid node ID for this mind map"
+                    );
+                }
+
+                if (!retainedNodeIds.add(nodeRequest.id())) {
+
+                    throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "Duplicate database node ID"
+                    );
+                }
+            }
+        }
+
+        // Remove existing edges before updating nodes
         edgeRepository.deleteAllByMindMapId(mindMapId);
         edgeRepository.flush();
 
-        nodeRepository.deleteAllByMindMapId(mindMapId);
-        nodeRepository.flush();
+        // Delete only nodes removed from the graph
+        for (MindMapNode existingNode : existingNodes) {
 
-        Map<String, MindMapNode> savedNodes = new HashMap<>();
+            if (!retainedNodeIds.contains(
+                    existingNode.getId())) {
 
-        // Save new nodes
-        for (NodeRequest nodeRequest : request.nodes()) {
-
-            MindMapNode node = new MindMapNode();
-
-            node.setMindMap(mindMap);
-            node.setLabel(nodeRequest.label().trim());
-            node.setPositionX(nodeRequest.positionX());
-            node.setPositionY(nodeRequest.positionY());
-
-            MindMapNode savedNode = nodeRepository.save(node);
-
-            savedNodes.put(nodeRequest.clientId(), savedNode);
+                nodeRepository.delete(existingNode);
+            }
         }
 
         nodeRepository.flush();
 
-        // Save new edges
+        Map<String, MindMapNode> savedNodes =
+                new HashMap<>();
+
+        // Create new nodes or update existing nodes
+        for (NodeRequest nodeRequest : request.nodes()) {
+
+            MindMapNode node;
+
+            if (nodeRequest.id() == null) {
+
+                node = new MindMapNode();
+                node.setMindMap(mindMap);
+
+            } else {
+
+                node = existingNodeMap.get(
+                        nodeRequest.id()
+                );
+            }
+
+            node.setLabel(nodeRequest.label().trim());
+            node.setPositionX(nodeRequest.positionX());
+            node.setPositionY(nodeRequest.positionY());
+
+            MindMapNode savedNode =
+                    nodeRepository.save(node);
+
+            savedNodes.put(
+                    nodeRequest.clientId(),
+                    savedNode
+            );
+        }
+
+        nodeRepository.flush();
+
+        // Recreate graph edges
         for (EdgeRequest edgeRequest : request.edges()) {
 
             MindMapEdge edge = new MindMapEdge();
 
             edge.setMindMap(mindMap);
+
             edge.setSourceNode(
                     savedNodes.get(edgeRequest.source())
             );
+
             edge.setTargetNode(
                     savedNodes.get(edgeRequest.target())
             );
+
             edge.setLabel(edgeRequest.label());
 
             edgeRepository.save(edge);
@@ -167,12 +233,13 @@ public class MindMapService {
 
         edgeRepository.flush();
 
+        // Update mind map modification timestamp
         mindMap.touch();
+
         mindMapRepository.saveAndFlush(mindMap);
 
         return mapToResponse(mindMap);
     }
-
     // Validate graph data
     private void validateGraph(SaveGraphRequest request) {
 

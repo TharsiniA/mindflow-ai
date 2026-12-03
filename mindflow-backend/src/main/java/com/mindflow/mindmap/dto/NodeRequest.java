@@ -2,6 +2,7 @@ package com.mindflow.mindmap.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
 public record NodeRequest(
@@ -18,7 +19,20 @@ public record NodeRequest(
         Double positionX,
 
         @NotNull(message = "Position Y is required")
-        Double positionY
+        Double positionY,
+
+        @Positive(message = "Database node ID must be positive")
+        Long id
 
 ) {
+
+    // Constructor for newly generated nodes
+    public NodeRequest(
+            String clientId,
+            String label,
+            Double positionX,
+            Double positionY) {
+
+        this(clientId, label, positionX, positionY, null);
+    }
 }
