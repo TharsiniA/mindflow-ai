@@ -1,5 +1,7 @@
 package com.mindflow.common.exception;
 
+import org.springframework.dao.OptimisticLockingFailureException;
+
 import com.mindflow.ai.exception.AiGenerationException;
 
 import com.mindflow.common.response.ErrorResponse;
@@ -126,7 +128,7 @@ public class GlobalExceptionHandler {
                 .body(response);
     }
 
-    
+
     @ExceptionHandler(AiGenerationException.class)
     public ResponseEntity<ErrorResponse> handleAiGenerationException(
             AiGenerationException exception,
@@ -143,5 +145,21 @@ public class GlobalExceptionHandler {
         );
 
         return ResponseEntity.status(502).body(error);
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ErrorResponse> handleOptimisticLockingFailure(
+            OptimisticLockingFailureException exception,
+            HttpServletRequest request) {
+
+        ErrorResponse error = new ErrorResponse(
+                409,
+                "Mind map has been modified. Please reload and try again.",
+                request.getRequestURI(),
+                LocalDateTime.now(),
+                null
+        );
+
+        return ResponseEntity.status(409).body(error);
     }
 }

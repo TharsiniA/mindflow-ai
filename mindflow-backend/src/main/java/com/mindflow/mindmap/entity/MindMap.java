@@ -11,6 +11,9 @@ public class MindMap {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
@@ -62,6 +65,10 @@ public class MindMap {
         this.title = title;
     }
 
+    public Long getVersion() {
+        return version;
+    }
+
     public String getDescription() {
         return description;
     }
@@ -77,7 +84,7 @@ public class MindMap {
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
     }
-    
+
     public void touch() {
         this.updatedAt = LocalDateTime.now();
     }

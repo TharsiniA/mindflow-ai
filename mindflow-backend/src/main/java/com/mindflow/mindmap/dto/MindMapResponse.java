@@ -10,6 +10,7 @@ public record MindMapResponse(
         String description,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
+        Long version,
         List<NodeResponse> nodes,
         List<EdgeResponse> edges
 

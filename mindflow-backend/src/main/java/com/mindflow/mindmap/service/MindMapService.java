@@ -46,7 +46,8 @@ public class MindMapService {
         mindMap.setTitle(request.title().trim());
         mindMap.setDescription(request.description());
 
-        MindMap saved = mindMapRepository.saveAndFlush(mindMap);
+        MindMap saved =
+                mindMapRepository.saveAndFlush(mindMap);
 
         return mapToResponse(saved);
     }
@@ -66,7 +67,8 @@ public class MindMapService {
                         map.getTitle(),
                         map.getDescription(),
                         map.getCreatedAt(),
-                        map.getUpdatedAt()
+                        map.getUpdatedAt(),
+                        map.getVersion()
                 ))
                 .toList();
     }
@@ -74,34 +76,51 @@ public class MindMapService {
     // Get a specific mind map
     @Transactional(readOnly = true)
     public MindMapResponse getMindMap(
-            String email, Long mindMapId) {
+            String email,
+            Long mindMapId) {
 
-        MindMap mindMap = getOwnedMindMap(email, mindMapId);
+        MindMap mindMap =
+                getOwnedMindMap(email, mindMapId);
 
         return mapToResponse(mindMap);
     }
 
-    // Update mind map details
+    // Update mind map details with version validation
     public MindMapResponse updateMindMap(
             String email,
             Long mindMapId,
             UpdateMindMapRequest request) {
 
-        MindMap mindMap = getOwnedMindMap(email, mindMapId);
+        MindMap mindMap =
+                getOwnedMindMap(email, mindMapId);
+
+        validateVersion(
+                mindMap,
+                request.expectedVersion()
+        );
 
         mindMap.setTitle(request.title().trim());
         mindMap.setDescription(request.description());
 
-        return mapToResponse(
-                mindMapRepository.saveAndFlush(mindMap)
-        );
+        mindMap.touch();
+
+        MindMap updated =
+                mindMapRepository.saveAndFlush(mindMap);
+
+        return mapToResponse(updated);
     }
 
     // Delete a mind map and its graph
     public void deleteMindMap(
-            String email, Long mindMapId) {
+            String email,
+            Long mindMapId) {
 
-        MindMap mindMap = getOwnedMindMap(email, mindMapId);
+        MindMap mindMap =
+                getOwnedMindMap(email, mindMapId);
+
+        // Update the parent before modifying child records
+        mindMap.touch();
+        mindMapRepository.saveAndFlush(mindMap);
 
         edgeRepository.deleteAllByMindMapId(mindMapId);
         edgeRepository.flush();
@@ -110,18 +129,30 @@ public class MindMapService {
         nodeRepository.flush();
 
         mindMapRepository.delete(mindMap);
+        mindMapRepository.flush();
     }
 
-    // Save or replace the complete graph
-    // Save graph while preserving existing node identities
+    // Save graph with stable IDs and optimistic locking
     public MindMapResponse saveGraph(
             String email,
             Long mindMapId,
             SaveGraphRequest request) {
 
-        MindMap mindMap = getOwnedMindMap(email, mindMapId);
+        MindMap mindMap =
+                getOwnedMindMap(email, mindMapId);
 
+        // Reject outdated client requests
+        validateVersion(
+                mindMap,
+                request.expectedVersion()
+        );
+
+        // Validate graph structure
         validateGraph(request);
+
+        // Update parent version before changing child records
+        mindMap.touch();
+        mindMapRepository.saveAndFlush(mindMap);
 
         // Load existing nodes belonging to this mind map
         List<MindMapNode> existingNodes =
@@ -233,13 +264,42 @@ public class MindMapService {
 
         edgeRepository.flush();
 
-        // Update mind map modification timestamp
-        mindMap.touch();
-
-        mindMapRepository.saveAndFlush(mindMap);
-
         return mapToResponse(mindMap);
     }
+
+    // Validate client version against database version
+    private void validateVersion(
+            MindMap mindMap,
+            Long expectedVersion) {
+
+        if (expectedVersion == null) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Expected version is required"
+            );
+        }
+
+        if (expectedVersion < 0) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Version must not be negative"
+            );
+        }
+
+        if (!Objects.equals(
+                mindMap.getVersion(),
+                expectedVersion)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Mind map has been modified. "
+                    + "Please reload and try again."
+            );
+        }
+    }
+
     // Validate graph data
     private void validateGraph(SaveGraphRequest request) {
 
@@ -248,6 +308,7 @@ public class MindMapService {
         for (NodeRequest node : request.nodes()) {
 
             if (!nodeIds.add(node.clientId())) {
+
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
                         "Duplicate node ID: " + node.clientId()
@@ -276,6 +337,7 @@ public class MindMapService {
             }
 
             if (edge.source().equals(edge.target())) {
+
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
                         "Self-loop edges are not allowed"
@@ -298,7 +360,8 @@ public class MindMapService {
 
     // Verify mind map ownership
     private MindMap getOwnedMindMap(
-            String email, Long mindMapId) {
+            String email,
+            Long mindMapId) {
 
         User user = getUser(email);
 
@@ -343,11 +406,13 @@ public class MindMapService {
                 mindMap.getDescription(),
                 mindMap.getCreatedAt(),
                 mindMap.getUpdatedAt(),
+                mindMap.getVersion(),
                 nodes,
                 edges
         );
     }
-    
+
+    // Create and save an AI-generated mind map atomically
     @Transactional
     public MindMapResponse createMindMapWithGraph(
             String email,
@@ -357,10 +422,18 @@ public class MindMapService {
         MindMapResponse createdMindMap =
                 createMindMap(email, request);
 
+        // Use the actual version of the newly created map
+        SaveGraphRequest versionedGraphRequest =
+                new SaveGraphRequest(
+                        graphRequest.nodes(),
+                        graphRequest.edges(),
+                        createdMindMap.version()
+                );
+
         return saveGraph(
                 email,
                 createdMindMap.id(),
-                graphRequest
+                versionedGraphRequest
         );
     }
 }

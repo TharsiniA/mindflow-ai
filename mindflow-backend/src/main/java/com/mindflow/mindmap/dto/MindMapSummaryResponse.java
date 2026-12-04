@@ -8,7 +8,8 @@ public record MindMapSummaryResponse(
         String title,
         String description,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        Long version
 
 ) {
 }
