@@ -1,5 +1,7 @@
 package com.mindflow.ai.service;
 
+import com.mindflow.ai.schema.AiSchemas;
+
 import com.mindflow.ai.dto.GenerateMindMapRequest;
 import com.mindflow.ai.dto.GeneratedMindMap;
 import com.mindflow.ai.exception.AiGenerationException;
@@ -54,7 +56,7 @@ public class AiMindMapService {
         );
 
         // 2. Generate JSON
-        String json = aiGenerationService.generateJson(prompt);
+        String json = aiGenerationService.generateJson(prompt,AiSchemas.MIND_MAP);
 
         // 3. Parse JSON
         GeneratedMindMap generatedMindMap;

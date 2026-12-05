@@ -18,5 +18,10 @@ public interface StudyNoteRepository
             Long userId
     );
 
+    List<StudyNote> findAllByUserIdAndNodeIdOrderByUpdatedAtDesc(
+            Long userId,
+            Long nodeId
+    );
+
     long countByUserId(Long userId);
 }

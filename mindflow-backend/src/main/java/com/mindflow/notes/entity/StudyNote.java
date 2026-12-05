@@ -1,6 +1,7 @@
 package com.mindflow.notes.entity;
 
 import com.mindflow.user.User;
+import com.mindflow.mindmap.entity.MindMapNode;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
@@ -15,6 +16,14 @@ public class StudyNote {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(
+            name = "node_id",
+            nullable = true,
+            foreignKey = @ForeignKey(name = "fk_study_notes_node")
+    )
+    private MindMapNode node;
 
     @Column(nullable = false, length = 500)
     private String topic;
@@ -57,6 +66,14 @@ public class StudyNote {
 
     public void setUser(User user) {
         this.user = user;
+    }
+
+    public MindMapNode getNode() {
+        return node;
+    }
+
+    public void setNode(MindMapNode node) {
+        this.node = node;
     }
 
     public String getTopic() {

@@ -7,5 +7,7 @@ public record StudyNoteSummaryResponse(
         String topic,
         String title,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        Long mindMapId,
+        Long nodeId
 ) {}

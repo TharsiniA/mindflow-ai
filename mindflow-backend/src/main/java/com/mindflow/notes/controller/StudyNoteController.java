@@ -25,7 +25,7 @@ public class StudyNoteController {
         this.studyNoteService = studyNoteService;
     }
 
-    // Generate AI study notes
+    // Generate standalone AI study notes
     @PostMapping("/generate")
     public ResponseEntity<StudyNoteResponse> generateStudyNote(
 
@@ -36,6 +36,26 @@ public class StudyNoteController {
 
         StudyNoteResponse response =
                 studyNoteService.generateStudyNote(
+                        userDetails.getUsername(),
+                        request
+                );
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(response);
+    }
+
+    // Generate AI study notes from a mind map node
+    @PostMapping("/generate/from-node")
+    public ResponseEntity<StudyNoteResponse> generateNodeStudyNote(
+
+            @AuthenticationPrincipal UserDetails userDetails,
+
+            @Valid @RequestBody GenerateNodeStudyNoteRequest request
+    ) {
+
+        StudyNoteResponse response =
+                studyNoteService.generateNodeStudyNote(
                         userDetails.getUsername(),
                         request
                 );
@@ -56,6 +76,27 @@ public class StudyNoteController {
         return ResponseEntity.ok(
                 studyNoteService.getAllStudyNotes(
                         userDetails.getUsername()
+                )
+        );
+    }
+
+    // Get study notes linked to a specific node
+    @GetMapping("/mindmaps/{mindMapId}/nodes/{nodeId}")
+    public ResponseEntity<List<StudyNoteSummaryResponse>>
+    getNodeStudyNotes(
+
+            @AuthenticationPrincipal UserDetails userDetails,
+
+            @PathVariable Long mindMapId,
+
+            @PathVariable Long nodeId
+    ) {
+
+        return ResponseEntity.ok(
+                studyNoteService.getNodeStudyNotes(
+                        userDetails.getUsername(),
+                        mindMapId,
+                        nodeId
                 )
         );
     }

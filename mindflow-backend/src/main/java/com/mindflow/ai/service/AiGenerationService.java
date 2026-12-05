@@ -3,6 +3,8 @@ package com.mindflow.ai.service;
 import com.mindflow.ai.config.AiProperties;
 import com.mindflow.ai.exception.AiGenerationException;
 import com.mindflow.ai.provider.AiProvider;
+import com.mindflow.ai.schema.AiResponseSchema;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -26,7 +28,33 @@ public class AiGenerationService {
         this.properties = properties;
     }
 
+    // Existing JSON mode
     public String generateJson(String prompt) {
+
+        return executeGeneration(prompt, null);
+    }
+
+    // Structured Outputs mode
+    public String generateJson(
+            String prompt,
+            AiResponseSchema responseSchema) {
+
+        if (responseSchema == null) {
+            throw new IllegalArgumentException(
+                    "Response schema is required"
+            );
+        }
+
+        return executeGeneration(
+                prompt,
+                responseSchema
+        );
+    }
+
+    // Shared provider selection and fallback logic
+    private String executeGeneration(
+            String prompt,
+            AiResponseSchema responseSchema) {
 
         AiProvider primaryProvider = providers.stream()
                 .filter(provider ->
@@ -39,15 +67,23 @@ public class AiGenerationService {
 
         try {
 
-            logger.info("Using AI provider: {}",
-                    primaryProvider.getName());
+            logger.info(
+                    "Using AI provider: {}",
+                    primaryProvider.getName()
+            );
 
-            return primaryProvider.generateJson(prompt);
+            return generateWithProvider(
+                    primaryProvider,
+                    prompt,
+                    responseSchema
+            );
 
         } catch (AiGenerationException exception) {
 
-            logger.warn("Primary AI provider failed: {}",
-                    primaryProvider.getName());
+            logger.warn(
+                    "Primary AI provider failed: {}",
+                    primaryProvider.getName()
+            );
 
             if (!properties.fallbackEnabled()) {
                 throw exception;
@@ -62,20 +98,46 @@ public class AiGenerationService {
 
                 try {
 
-                    logger.info("Using fallback AI provider: {}",
-                            fallbackProvider.getName());
+                    logger.info(
+                            "Using fallback AI provider: {}",
+                            fallbackProvider.getName()
+                    );
 
-                    return fallbackProvider.generateJson(prompt);
+                    return generateWithProvider(
+                            fallbackProvider,
+                            prompt,
+                            responseSchema
+                    );
 
                 } catch (AiGenerationException fallbackException) {
 
-                    logger.warn("Fallback AI provider failed: {}",
-                            fallbackProvider.getName());
+                    logger.warn(
+                            "Fallback AI provider failed: {}",
+                            fallbackProvider.getName()
+                    );
                 }
             }
 
             throw new AiGenerationException(
-                    "All AI providers failed");
+                    "All AI providers failed"
+            );
         }
+    }
+
+    // Select generation mode
+    private String generateWithProvider(
+            AiProvider provider,
+            String prompt,
+            AiResponseSchema responseSchema) {
+
+        if (responseSchema == null) {
+
+            return provider.generateJson(prompt);
+        }
+
+        return provider.generateJson(
+                prompt,
+                responseSchema
+        );
     }
 }

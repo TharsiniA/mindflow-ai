@@ -1,10 +1,16 @@
 package com.mindflow.notes.service;
 
+import com.mindflow.ai.schema.AiSchemas;
+
 import com.mindflow.ai.exception.AiGenerationException;
 import com.mindflow.ai.service.AiGenerationService;
+
+import com.mindflow.mindmap.entity.MindMapNode;
+
 import com.mindflow.notes.dto.*;
 import com.mindflow.notes.entity.StudyNote;
 import com.mindflow.notes.repository.StudyNoteRepository;
+
 import com.mindflow.user.User;
 import com.mindflow.user.UserRepository;
 
@@ -27,21 +33,26 @@ public class StudyNoteService {
     private final StudyNotePromptBuilder promptBuilder;
     private final ObjectMapper objectMapper;
 
+    private final NodeStudyNotePersistenceService
+            nodePersistenceService;
+
     public StudyNoteService(
             StudyNoteRepository studyNoteRepository,
             UserRepository userRepository,
             AiGenerationService aiGenerationService,
             StudyNotePromptBuilder promptBuilder,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            NodeStudyNotePersistenceService nodePersistenceService
     ) {
         this.studyNoteRepository = studyNoteRepository;
         this.userRepository = userRepository;
         this.aiGenerationService = aiGenerationService;
         this.promptBuilder = promptBuilder;
         this.objectMapper = objectMapper;
+        this.nodePersistenceService = nodePersistenceService;
     }
 
-    // Generate and save AI study notes
+    // Generate standalone study notes
     public StudyNoteResponse generateStudyNote(
             String email,
             GenerateStudyNoteRequest request
@@ -53,22 +64,8 @@ public class StudyNoteService {
 
         String prompt = promptBuilder.buildPrompt(topic);
 
-        String json = aiGenerationService.generateJson(prompt);
-
-        GeneratedStudyNote generatedNote;
-
-        try {
-            generatedNote = objectMapper.readValue(
-                    json,
-                    GeneratedStudyNote.class
-            );
-        } catch (JacksonException exception) {
-            throw new AiGenerationException(
-                    "AI returned invalid study note JSON"
-            );
-        }
-
-        validateGeneratedNote(generatedNote);
+        GeneratedStudyNote generatedNote =
+                generateAndValidateNote(prompt);
 
         StudyNote studyNote = new StudyNote();
 
@@ -83,7 +80,36 @@ public class StudyNoteService {
         return mapToResponse(savedNote);
     }
 
-    // Get all study notes belonging to the current user
+    // Generate contextual notes for a mind map node
+    public StudyNoteResponse generateNodeStudyNote(
+            String email,
+            GenerateNodeStudyNoteRequest request
+    ) {
+
+        NodeStudyContext context =
+                nodePersistenceService.loadContext(
+                        email,
+                        request.mindMapId(),
+                        request.nodeId()
+                );
+
+        String prompt = promptBuilder.buildNodePrompt(
+                context.mindMapTitle(),
+                context.mindMapDescription(),
+                context.nodeLabel()
+        );
+
+        GeneratedStudyNote generatedNote =
+                generateAndValidateNote(prompt);
+
+        return nodePersistenceService.saveGeneratedNote(
+                email,
+                context,
+                generatedNote
+        );
+    }
+
+    // Get all notes belonging to the authenticated user
     @Transactional(readOnly = true)
     public List<StudyNoteSummaryResponse> getAllStudyNotes(
             String email
@@ -92,7 +118,34 @@ public class StudyNoteService {
         User user = getUser(email);
 
         return studyNoteRepository
-                .findAllByUserIdOrderByUpdatedAtDesc(user.getId())
+                .findAllByUserIdOrderByUpdatedAtDesc(
+                        user.getId()
+                )
+                .stream()
+                .map(this::mapToSummaryResponse)
+                .toList();
+    }
+
+    // Get notes linked to a specific mind map node
+    @Transactional(readOnly = true)
+    public List<StudyNoteSummaryResponse> getNodeStudyNotes(
+            String email,
+            Long mindMapId,
+            Long nodeId
+    ) {
+
+        NodeStudyContext context =
+                nodePersistenceService.loadContext(
+                        email,
+                        mindMapId,
+                        nodeId
+                );
+
+        return studyNoteRepository
+                .findAllByUserIdAndNodeIdOrderByUpdatedAtDesc(
+                        context.userId(),
+                        context.nodeId()
+                )
                 .stream()
                 .map(this::mapToSummaryResponse)
                 .toList();
@@ -141,7 +194,39 @@ public class StudyNoteService {
         studyNoteRepository.delete(studyNote);
     }
 
-    // Find the authenticated user
+    // Shared AI generation and validation logic
+    private GeneratedStudyNote generateAndValidateNote(
+            String prompt
+    ) {
+
+        String json =
+               aiGenerationService.generateJson(
+                prompt,
+                AiSchemas.STUDY_NOTE
+        );
+
+        GeneratedStudyNote generatedNote;
+
+        try {
+
+            generatedNote = objectMapper.readValue(
+                    json,
+                    GeneratedStudyNote.class
+            );
+
+        } catch (JacksonException exception) {
+
+            throw new AiGenerationException(
+                    "AI returned invalid study note JSON"
+            );
+        }
+
+        validateGeneratedNote(generatedNote);
+
+        return generatedNote;
+    }
+
+    // Find authenticated user
     private User getUser(String email) {
 
         return userRepository.findByEmail(email)
@@ -153,7 +238,7 @@ public class StudyNoteService {
                 );
     }
 
-    // Ownership validation
+    // Validate study note ownership
     private StudyNote getOwnedStudyNote(
             String email,
             Long id
@@ -177,6 +262,7 @@ public class StudyNoteService {
     ) {
 
         if (note == null) {
+
             throw new AiGenerationException(
                     "AI returned an empty study note"
             );
@@ -206,27 +292,51 @@ public class StudyNoteService {
             StudyNote studyNote
     ) {
 
+        MindMapNode node = studyNote.getNode();
+
+        Long nodeId = node == null
+                ? null
+                : node.getId();
+
+        Long mindMapId = node == null
+                ? null
+                : node.getMindMap().getId();
+
         return new StudyNoteResponse(
                 studyNote.getId(),
                 studyNote.getTopic(),
                 studyNote.getTitle(),
                 studyNote.getContent(),
                 studyNote.getCreatedAt(),
-                studyNote.getUpdatedAt()
+                studyNote.getUpdatedAt(),
+                mindMapId,
+                nodeId
         );
     }
 
-    // Convert entity to summary DTO
+    // Convert entity to summary response DTO
     private StudyNoteSummaryResponse mapToSummaryResponse(
             StudyNote studyNote
     ) {
+
+        MindMapNode node = studyNote.getNode();
+
+        Long nodeId = node == null
+                ? null
+                : node.getId();
+
+        Long mindMapId = node == null
+                ? null
+                : node.getMindMap().getId();
 
         return new StudyNoteSummaryResponse(
                 studyNote.getId(),
                 studyNote.getTopic(),
                 studyNote.getTitle(),
                 studyNote.getCreatedAt(),
-                studyNote.getUpdatedAt()
+                studyNote.getUpdatedAt(),
+                mindMapId,
+                nodeId
         );
     }
 }
