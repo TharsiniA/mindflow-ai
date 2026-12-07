@@ -2,7 +2,12 @@ package com.mindflow.notes.entity;
 
 import com.mindflow.user.User;
 import com.mindflow.mindmap.entity.MindMapNode;
+
 import jakarta.persistence.*;
+
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -23,6 +28,7 @@ public class StudyNote {
             nullable = true,
             foreignKey = @ForeignKey(name = "fk_study_notes_node")
     )
+    @OnDelete(action = OnDeleteAction.SET_NULL)
     private MindMapNode node;
 
     @Column(nullable = false, length = 500)
@@ -34,8 +40,11 @@ public class StudyNote {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
-    @Column(name = "created_at", nullable = false,
-            updatable = false)
+    @Column(
+            name = "created_at",
+            nullable = false,
+            updatable = false
+    )
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at", nullable = false)
