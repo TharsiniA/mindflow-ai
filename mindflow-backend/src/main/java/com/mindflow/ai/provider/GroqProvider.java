@@ -231,22 +231,13 @@ public class GroqProvider implements AiProvider {
                 String errorCode =
                         extractErrorCode(responseBody);
 
-                String errorMessage =
-                        extractSafeErrorMessage(responseBody);
-
-                String failedGeneration =
-                        extractFailedGeneration(responseBody);
-
                 logger.warn(
-                        "Groq API error: status={}, code={}, "
-                        + "message={}, failedGeneration={}, attempt={}/{}",
-                        statusCode,
-                        errorCode,
-                        errorMessage,
-                        failedGeneration,
-                        attempt,
-                        MAX_ATTEMPTS
-                );
+                "Groq API error: status={}, code={}, attempt={}/{}",
+                statusCode,
+                errorCode,
+                attempt,
+                MAX_ATTEMPTS
+        );
 
                 if (statusCode == 400 &&
                         "json_validate_failed".equals(errorCode) &&
@@ -305,7 +296,7 @@ public class GroqProvider implements AiProvider {
         }
     }
 
-    // Extract safe provider error code
+    // ExtractSafeErrorMessagextract safe provider error code
     private String extractErrorCode(String responseBody) {
 
         try {
@@ -325,69 +316,6 @@ public class GroqProvider implements AiProvider {
         } catch (Exception exception) {
 
             return "unknown";
-        }
-    }
-
-    // Extract a safe, limited provider error message
-    private String extractSafeErrorMessage(String responseBody) {
-
-        try {
-
-            String message = objectMapper
-                    .readTree(responseBody)
-                    .path("error")
-                    .path("message")
-                    .asText("No detailed message");
-
-            message = message
-                    .replaceAll("[\\r\\n\\t]+", " ")
-                    .trim();
-
-            if (message.length() > 500) {
-                message = message.substring(0, 500);
-            }
-
-            return message;
-
-        } catch (Exception exception) {
-
-            return "Unable to parse provider error message";
-        }
-    }
-
-    // Extract failed generation details for debugging
-    private String extractFailedGeneration(String responseBody) {
-
-        try {
-
-            JsonNode failedGeneration = objectMapper
-                    .readTree(responseBody)
-                    .path("error")
-                    .path("failed_generation");
-
-            if (failedGeneration.isMissingNode()
-                    || failedGeneration.isNull()) {
-
-                return "Not provided by Groq";
-            }
-
-            String value = failedGeneration.asText("");
-
-            value = value
-                    .replaceAll("[\\r\\n\\t]+", " ")
-                    .trim();
-
-            if (value.length() > 300) {
-                value = value.substring(0, 300);
-            }
-
-            return value.isBlank()
-                    ? "Not provided by Groq"
-                    : value;
-
-        } catch (Exception exception) {
-
-            return "Unable to parse failed generation";
         }
     }
 }
