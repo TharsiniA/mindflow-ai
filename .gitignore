@@ -30,3 +30,7 @@ application-local.yaml
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Backend runtime logs
+/mindflow-backend/startup-error.txt
+/mindflow-backend/startup-log.txt

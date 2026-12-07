@@ -1,3 +1,4 @@
+
 package com.mindflow.ai.schema;
 
 import java.util.List;
@@ -8,6 +9,7 @@ public final class AiSchemas {
     private AiSchemas() {
     }
 
+    // Study Note JSON Schema
     public static final AiResponseSchema STUDY_NOTE =
             new AiResponseSchema(
                     "study_note",
@@ -25,6 +27,7 @@ public final class AiSchemas {
                     )
             );
 
+    // Mind Map JSON Schema
     public static final AiResponseSchema MIND_MAP =
             new AiResponseSchema(
                     "mind_map",
@@ -48,8 +51,7 @@ public final class AiSchemas {
                                                             "id",
                                                             "label"
                                                     ),
-                                                    "additionalProperties",
-                                                    false
+                                                    "additionalProperties", false
                                             )
                                     ),
 
@@ -67,8 +69,7 @@ public final class AiSchemas {
                                                             "target",
                                                             "label"
                                                     ),
-                                                    "additionalProperties",
-                                                    false
+                                                    "additionalProperties", false
                                             )
                                     )
                             ),
@@ -84,6 +85,68 @@ public final class AiSchemas {
                     )
             );
 
+    // Quiz JSON Schema
+    public static final AiResponseSchema QUIZ =
+            new AiResponseSchema(
+                    "quiz",
+                    Map.of(
+                            "type", "object",
+                            "properties", Map.of(
+
+                                    "title", stringType(),
+
+                                    "description", stringType(),
+
+                                    "questions", Map.of(
+                                            "type", "array",
+                                            "items", Map.of(
+                                                    "type", "object",
+                                                    "properties", Map.of(
+
+                                                            "questionText", stringType(),
+
+                                                            "options", Map.of(
+                                                                    "type", "array",
+                                                                    "items", Map.of(
+                                                                            "type", "object",
+                                                                            "properties", Map.of(
+                                                                                    "optionLabel", stringType(),
+                                                                                    "optionText", stringType(),
+                                                                                    "correct", Map.of(
+                                                                                            "type", "boolean"
+                                                                                    )
+                                                                            ),
+                                                                            "required", List.of(
+                                                                                    "optionLabel",
+                                                                                    "optionText",
+                                                                                    "correct"
+                                                                            ),
+                                                                            "additionalProperties", false
+                                                                    )
+                                                            )
+                                                    ),
+
+                                                    "required", List.of(
+                                                            "questionText",
+                                                            "options"
+                                                    ),
+
+                                                    "additionalProperties", false
+                                            )
+                                    )
+                            ),
+
+                            "required", List.of(
+                                    "title",
+                                    "description",
+                                    "questions"
+                            ),
+
+                            "additionalProperties", false
+                    )
+            );
+
+    // Common String Type
     private static Map<String, Object> stringType() {
         return Map.of("type", "string");
     }
