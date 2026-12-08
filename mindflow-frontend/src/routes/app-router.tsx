@@ -1,3 +1,4 @@
+import QuizPage from '@/pages/quizzes/quiz-page'
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 import MindMapEditor from '@/pages/mindmaps/mindmap-editor'
 import MindMapsPage from '@/pages/mindmaps/mindmaps-page'
@@ -46,7 +47,7 @@ export function AppRouter() {
               <Route path="/mindmaps" element={<MindMapsPage />} />
               <Route path="/mindmaps/:id" element={<MindMapEditor />} />
               <Route path="/notes" element={<StudyNotesPage />} />
-              <Route path="/quizzes" element={<PendingPage title="Quizzes" />} />
+              <Route path="/quizzes" element={<QuizPage />} />
               <Route path="/progress" element={<PendingPage title="Progress" />} />
               <Route path="/settings" element={<PendingPage title="Settings" />} />
             </Route>
