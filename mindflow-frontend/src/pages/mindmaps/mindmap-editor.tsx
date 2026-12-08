@@ -1,4 +1,5 @@
-﻿import { useEffect, useState, useRef } from "react";
+import NodeLearningPanel from "./node-learning-panel";
+import { useEffect, useState, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ReactFlow,
@@ -360,6 +361,15 @@ function Editor({ id }: { id: string }) {
                 Delete node
               </Button>
             </section>
+          )}
+          {node && (
+            <NodeLearningPanel
+              key={`${id}:${node.id}:${dirty}`}
+              mindMapId={Number(id)}
+              nodeId={node.data.dbId}
+              label={node.data.label}
+              dirty={dirty}
+            />
           )}
           {edge && (
             <section className="flex flex-wrap gap-3">
