@@ -1,5 +1,4 @@
-
-import { motion, useReducedMotion } from "motion/react"
+import { motion, useReducedMotion } from "motion/react";
 
 import {
   Search,
@@ -9,9 +8,9 @@ import {
   ArrowRight,
   Sparkles,
   Workflow,
-} from "lucide-react"
+} from "lucide-react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 const steps = [
   {
@@ -20,8 +19,7 @@ const steps = [
     description:
       "Enter any subject, concept, or question you want to understand. Your curiosity is the starting point.",
     icon: Search,
-    iconClass:
-      "bg-violet-500/10 text-violet-700 dark:text-violet-400",
+    iconClass: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
     borderClass: "hover:border-violet-500/40",
     glowClass: "bg-violet-500/10",
     example: "e.g. Machine Learning",
@@ -32,8 +30,7 @@ const steps = [
     description:
       "Let AI transform your topic into an interactive mind map with connected concepts and meaningful relationships.",
     icon: Network,
-    iconClass:
-      "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400",
+    iconClass: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400",
     borderClass: "hover:border-indigo-500/40",
     glowClass: "bg-indigo-500/10",
     example: "Explore connected concepts",
@@ -44,8 +41,7 @@ const steps = [
     description:
       "Generate detailed study notes from your topic or individual mind map nodes to deepen your understanding.",
     icon: NotebookPen,
-    iconClass:
-      "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
+    iconClass: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
     borderClass: "hover:border-cyan-500/40",
     glowClass: "bg-cyan-500/10",
     example: "Generate concept-specific notes",
@@ -56,16 +52,15 @@ const steps = [
     description:
       "Challenge yourself with AI-generated quizzes, review your answers, and monitor your learning progress.",
     icon: Target,
-    iconClass:
-      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    iconClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
     borderClass: "hover:border-emerald-500/40",
     glowClass: "bg-emerald-500/10",
     example: "Practice, review, and improve",
   },
-]
+];
 
 export function HowItWorksSection() {
-  const reduceMotion = useReducedMotion()
+  const reduceMotion = useReducedMotion();
 
   return (
     <section
@@ -85,7 +80,6 @@ export function HowItWorksSection() {
       </div>
 
       <div className="mx-auto max-w-7xl">
-
         {/* Section heading */}
 
         <motion.div
@@ -102,7 +96,6 @@ export function HowItWorksSection() {
         >
           <div className="inline-flex items-center gap-2 rounded-full border border-brand/20 bg-brand/10 px-4 py-2 text-xs font-semibold text-brand">
             <Workflow className="size-4" />
-
             From curiosity to clarity
           </div>
 
@@ -111,23 +104,19 @@ export function HowItWorksSection() {
             className="mt-6 text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl"
           >
             Your learning journey,
-
-            <span className="mt-1 block text-brand">
-              simplified.
-            </span>
+            <span className="mt-1 block text-brand">simplified.</span>
           </h2>
 
           <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            From your first question to deeper understanding,
-            MindFlow AI connects every step of your learning
-            journey in one intelligent workspace.
+            From your first question to deeper understanding, MindFlow AI
+            connects every step of your learning journey in one intelligent
+            workspace.
           </p>
         </motion.div>
 
         {/* Learning workflow */}
 
         <ol className="relative mt-16 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-
           {steps.map((step, index) => (
             <motion.li
               key={step.number}
@@ -146,7 +135,7 @@ export function HowItWorksSection() {
               }}
               className={cn(
                 "group relative flex h-full flex-col rounded-3xl border border-border bg-card p-6 transition-colors duration-300 sm:p-7",
-                step.borderClass
+                step.borderClass,
               )}
             >
               {/* Background glow */}
@@ -155,7 +144,7 @@ export function HowItWorksSection() {
                 aria-hidden="true"
                 className={cn(
                   "pointer-events-none absolute right-0 top-0 size-32 rounded-full opacity-50 blur-3xl transition-opacity group-hover:opacity-100",
-                  step.glowClass
+                  step.glowClass,
                 )}
               />
 
@@ -165,7 +154,7 @@ export function HowItWorksSection() {
                 <div
                   className={cn(
                     "flex size-14 items-center justify-center rounded-2xl",
-                    step.iconClass
+                    step.iconClass,
                   )}
                 >
                   <step.icon className="size-7" />
@@ -232,35 +221,25 @@ export function HowItWorksSection() {
           <div className="flex flex-wrap items-center justify-center gap-3 text-sm font-semibold text-brand sm:text-base">
             <span>Explore</span>
 
-            <ArrowRight
-              aria-hidden="true"
-              className="size-4"
-            />
+            <ArrowRight aria-hidden="true" className="size-4" />
 
             <span>Understand</span>
 
-            <ArrowRight
-              aria-hidden="true"
-              className="size-4"
-            />
+            <ArrowRight aria-hidden="true" className="size-4" />
 
             <span>Practice</span>
 
-            <ArrowRight
-              aria-hidden="true"
-              className="size-4"
-            />
+            <ArrowRight aria-hidden="true" className="size-4" />
 
             <span>Improve</span>
           </div>
 
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            Learning is not just about memorizing information.
-            It is about building connections and understanding
-            the bigger picture.
+            Learning is not just about memorizing information. It is about
+            building connections and understanding the bigger picture.
           </p>
         </motion.div>
       </div>
     </section>
-  )
+  );
 }

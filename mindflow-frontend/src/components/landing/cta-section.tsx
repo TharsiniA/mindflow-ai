@@ -1,6 +1,5 @@
-
-import { Link } from "react-router-dom"
-import { motion, useReducedMotion } from "motion/react"
+import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "motion/react";
 
 import {
   Sparkles,
@@ -9,19 +8,19 @@ import {
   BookOpen,
   BrainCircuit,
   TrendingUp,
-} from "lucide-react"
+} from "lucide-react";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 
 const highlights = [
   { icon: Network, label: "Visualize" },
   { icon: BookOpen, label: "Understand" },
   { icon: BrainCircuit, label: "Practice" },
   { icon: TrendingUp, label: "Improve" },
-]
+];
 
 export function CtaSection() {
-  const reduceMotion = useReducedMotion()
+  const reduceMotion = useReducedMotion();
 
   return (
     <section
@@ -58,10 +57,7 @@ export function CtaSection() {
         {/* AI icon */}
 
         <div className="brand-gradient shadow-brand mx-auto flex size-20 items-center justify-center rounded-3xl">
-          <Sparkles
-            aria-hidden="true"
-            className="size-9"
-          />
+          <Sparkles aria-hidden="true" className="size-9" />
         </div>
 
         {/* Main heading */}
@@ -71,15 +67,12 @@ export function CtaSection() {
           className="mx-auto mt-8 max-w-4xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl"
         >
           Your next breakthrough
-          <span className="mt-1 block text-brand">
-            starts here.
-          </span>
+          <span className="mt-1 block text-brand">starts here.</span>
         </h2>
 
         <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-          Make every learning moment count. Transform your
-          curiosity into connected knowledge with your
-          intelligent AI-powered study workspace.
+          Make every learning moment count. Transform your curiosity into
+          connected knowledge with your intelligent AI-powered study workspace.
         </p>
 
         {/* Action buttons */}
@@ -92,9 +85,7 @@ export function CtaSection() {
           >
             <Link to="/register">
               <Sparkles className="size-5" />
-
               Get started
-
               <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
             </Link>
           </Button>
@@ -105,9 +96,7 @@ export function CtaSection() {
             size="lg"
             className="h-14 w-full rounded-2xl px-8 text-base font-semibold sm:w-auto"
           >
-            <Link to="/login">
-              Sign in
-            </Link>
+            <Link to="/login">Sign in</Link>
           </Button>
         </div>
 
@@ -119,10 +108,7 @@ export function CtaSection() {
               key={item.label}
               className="flex items-center gap-2 text-sm font-medium text-muted-foreground"
             >
-              <item.icon
-                aria-hidden="true"
-                className="size-4 text-brand"
-              />
+              <item.icon aria-hidden="true" className="size-4 text-brand" />
 
               {item.label}
             </div>
@@ -130,5 +116,5 @@ export function CtaSection() {
         </div>
       </motion.div>
     </section>
-  )
+  );
 }

@@ -1,51 +1,43 @@
+import { Link } from "react-router-dom";
 
-import { Link } from "react-router-dom"
+import { Code2, ArrowUp, ArrowUpRight, Sparkles } from "lucide-react";
 
-import {
-  Code2,
-  ArrowUp,
-  ArrowUpRight,
-  Sparkles,
-} from "lucide-react"
-
-import { BrandLogo } from "@/components/shared/brand-logo"
-import { Button } from "@/components/ui/button"
+import { BrandLogo } from "@/components/shared/brand-logo";
+import { Button } from "@/components/ui/button";
 
 const productLinks = [
   { label: "AI Mind Maps", href: "#features" },
   { label: "Study Notes", href: "#features" },
   { label: "Smart Quizzes", href: "#features" },
   { label: "Learning Progress", href: "#features" },
-]
+];
 
 const exploreLinks = [
   { label: "Features", href: "#features" },
   { label: "How it works", href: "#how-it-works" },
   { label: "Live demo", href: "#live-demo" },
-]
+];
 
 export function LandingFooter() {
-  const currentYear = new Date().getFullYear()
+  const currentYear = new Date().getFullYear();
 
   const scrollToTop = () => {
     const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
 
     window.scrollTo({
       top: 0,
       behavior: reduceMotion ? "instant" : "smooth",
-    })
-  }
+    });
+  };
 
   return (
     <footer className="border-t border-border bg-card/50">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-
         {/* Main footer content */}
 
         <div className="grid grid-cols-2 gap-x-8 gap-y-12 py-14 sm:grid-cols-3 lg:grid-cols-5 lg:py-16">
-
           {/* Brand information */}
 
           <div className="col-span-2 sm:col-span-3 lg:col-span-2">
@@ -58,9 +50,8 @@ export function LandingFooter() {
             </Link>
 
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              An intelligent learning workspace that
-              transforms complex topics into interactive
-              mind maps, structured study notes, and
+              An intelligent learning workspace that transforms complex topics
+              into interactive mind maps, structured study notes, and
               personalized quizzes.
             </p>
 
@@ -91,9 +82,7 @@ export function LandingFooter() {
           {/* Product links */}
 
           <div>
-            <h3 className="text-sm font-semibold">
-              Product
-            </h3>
+            <h3 className="text-sm font-semibold">Product</h3>
 
             <ul className="mt-5 space-y-3">
               {productLinks.map((item) => (
@@ -112,9 +101,7 @@ export function LandingFooter() {
           {/* Explore links */}
 
           <div>
-            <h3 className="text-sm font-semibold">
-              Explore
-            </h3>
+            <h3 className="text-sm font-semibold">Explore</h3>
 
             <ul className="mt-5 space-y-3">
               {exploreLinks.map((item) => (
@@ -133,9 +120,7 @@ export function LandingFooter() {
           {/* Account links */}
 
           <div>
-            <h3 className="text-sm font-semibold">
-              Account
-            </h3>
+            <h3 className="text-sm font-semibold">Account</h3>
 
             <ul className="mt-5 space-y-3">
               <li>
@@ -153,7 +138,6 @@ export function LandingFooter() {
                   className="inline-flex items-center gap-1 text-sm font-medium text-brand transition-opacity hover:opacity-80"
                 >
                   Get started
-
                   <ArrowUpRight className="size-3.5" />
                 </Link>
               </li>
@@ -179,11 +163,10 @@ export function LandingFooter() {
             className="gap-2 rounded-lg text-xs"
           >
             Back to top
-
             <ArrowUp className="size-3.5" />
           </Button>
         </div>
       </div>
     </footer>
-  )
+  );
 }

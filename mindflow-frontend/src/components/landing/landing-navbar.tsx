@@ -1,12 +1,11 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight, Menu, ArrowRight } from "lucide-react";
+import { motion } from "motion/react";
 
-import { useEffect, useState } from "react"
-import { Link } from "react-router-dom"
-import { ArrowUpRight, Menu, ArrowRight } from "lucide-react"
-import { motion } from "motion/react"
-
-import { BrandLogo } from "@/components/shared/brand-logo"
-import { ThemeSwitcher } from "@/components/shared/theme-switcher"
-import { Button } from "@/components/ui/button"
+import { BrandLogo } from "@/components/shared/brand-logo";
+import { ThemeSwitcher } from "@/components/shared/theme-switcher";
+import { Button } from "@/components/ui/button";
 
 import {
   Sheet,
@@ -15,9 +14,9 @@ import {
   SheetTitle,
   SheetDescription,
   SheetTrigger,
-} from "@/components/ui/sheet"
+} from "@/components/ui/sheet";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 const navigationLinks = [
   {
@@ -28,27 +27,27 @@ const navigationLinks = [
     label: "How it works",
     href: "#how-it-works",
   },
-]
+];
 
 export function LandingNavbar() {
-  const [scrolled, setScrolled] = useState(false)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 20)
-    }
+      setScrolled(window.scrollY > 20);
+    };
 
-    handleScroll()
+    handleScroll();
 
     window.addEventListener("scroll", handleScroll, {
       passive: true,
-    })
+    });
 
     return () => {
-      window.removeEventListener("scroll", handleScroll)
-    }
-  }, [])
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
 
   return (
     <motion.header
@@ -59,7 +58,7 @@ export function LandingNavbar() {
         "fixed inset-x-0 top-0 z-50 transition-all duration-300",
         scrolled
           ? "border-b border-border/60 bg-background/85 shadow-sm backdrop-blur-xl"
-          : "border-b border-transparent bg-transparent"
+          : "border-b border-transparent bg-transparent",
       )}
     >
       <nav
@@ -94,14 +93,8 @@ export function LandingNavbar() {
         <div className="hidden items-center gap-3 lg:flex">
           <ThemeSwitcher />
 
-          <Button
-            asChild
-            variant="ghost"
-            className="rounded-xl px-5"
-          >
-            <Link to="/login">
-              Sign in
-            </Link>
+          <Button asChild variant="ghost" className="rounded-xl px-5">
+            <Link to="/login">Sign in</Link>
           </Button>
 
           <Button
@@ -119,10 +112,7 @@ export function LandingNavbar() {
         <div className="flex items-center gap-2 lg:hidden">
           <ThemeSwitcher />
 
-          <Sheet
-            open={mobileMenuOpen}
-            onOpenChange={setMobileMenuOpen}
-          >
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
               <Button
                 variant="outline"
@@ -163,15 +153,8 @@ export function LandingNavbar() {
 
                 <div className="my-4 h-px bg-border" />
 
-                <Button
-                  asChild
-                  variant="outline"
-                  className="h-12 rounded-xl"
-                >
-                  <Link
-                    to="/login"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
+                <Button asChild variant="outline" className="h-12 rounded-xl">
+                  <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
                     Sign in
                   </Link>
                 </Button>
@@ -180,10 +163,7 @@ export function LandingNavbar() {
                   asChild
                   className="brand-gradient shadow-brand h-12 gap-2 rounded-xl font-semibold"
                 >
-                  <Link
-                    to="/register"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
+                  <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
                     Get started
                     <ArrowUpRight className="size-4" />
                   </Link>
@@ -200,5 +180,5 @@ export function LandingNavbar() {
         </div>
       </nav>
     </motion.header>
-  )
+  );
 }

@@ -1,5 +1,4 @@
-
-import { motion, useReducedMotion } from "motion/react"
+import { motion, useReducedMotion } from "motion/react";
 
 import {
   Network,
@@ -11,9 +10,9 @@ import {
   BookOpen,
   Target,
   ArrowUpRight,
-} from "lucide-react"
+} from "lucide-react";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
 /* Mind map visual */
 
@@ -23,16 +22,8 @@ function MindMapVisual() {
       aria-hidden="true"
       className="relative mt-6 overflow-hidden rounded-2xl border border-border bg-background/60 p-3"
     >
-      <svg
-        viewBox="0 0 480 230"
-        className="w-full"
-      >
-        <g
-          fill="none"
-          stroke="#8b5cf6"
-          strokeWidth="2"
-          opacity="0.7"
-        >
+      <svg viewBox="0 0 480 230" className="w-full">
+        <g fill="none" stroke="#8b5cf6" strokeWidth="2" opacity="0.7">
           <path d="M240 115 C240 45 90 115 90 45" />
           <path d="M240 115 C240 45 390 115 390 45" />
           <path d="M240 115 C240 185 90 115 90 185" />
@@ -71,14 +62,7 @@ function MindMapVisual() {
           </g>
         ))}
 
-        <rect
-          x="165"
-          y="90"
-          width="150"
-          height="50"
-          rx="14"
-          fill="#7c3aed"
-        />
+        <rect x="165" y="90" width="150" height="50" rx="14" fill="#7c3aed" />
 
         <text
           x="240"
@@ -92,7 +76,7 @@ function MindMapVisual() {
         </text>
       </svg>
     </div>
-  )
+  );
 }
 
 /* Study notes visual */
@@ -106,9 +90,7 @@ function StudyNotesVisual() {
       <div className="flex items-center gap-2">
         <BookOpen className="size-4 text-indigo-500 dark:text-indigo-400" />
 
-        <span className="text-sm font-semibold">
-          Understanding the basics
-        </span>
+        <span className="text-sm font-semibold">Understanding the basics</span>
       </div>
 
       <div className="mt-5 space-y-2.5">
@@ -133,7 +115,7 @@ function StudyNotesVisual() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 /* Quiz visual */
@@ -149,9 +131,7 @@ function QuizVisual() {
           Question 3 of 5
         </span>
 
-        <span className="text-xs font-semibold text-brand">
-          60%
-        </span>
+        <span className="text-xs font-semibold text-brand">60%</span>
       </div>
 
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
@@ -163,30 +143,26 @@ function QuizVisual() {
       </p>
 
       <div className="mt-4 space-y-2">
-        {[
-          "Data storage",
-          "Machine learning",
-          "Network routing",
-        ].map((option, index) => (
-          <div
-            key={option}
-            className={cn(
-              "flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium",
-              index === 1
-                ? "border-success/30 bg-success/10 text-success"
-                : "border-border bg-card text-muted-foreground"
-            )}
-          >
-            <span>{option}</span>
+        {["Data storage", "Machine learning", "Network routing"].map(
+          (option, index) => (
+            <div
+              key={option}
+              className={cn(
+                "flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium",
+                index === 1
+                  ? "border-success/30 bg-success/10 text-success"
+                  : "border-border bg-card text-muted-foreground",
+              )}
+            >
+              <span>{option}</span>
 
-            {index === 1 && (
-              <CheckCircle2 className="size-4 shrink-0" />
-            )}
-          </div>
-        ))}
+              {index === 1 && <CheckCircle2 className="size-4 shrink-0" />}
+            </div>
+          ),
+        )}
       </div>
     </div>
-  )
+  );
 }
 
 /* Learning progress visual */
@@ -199,13 +175,9 @@ function ProgressVisual() {
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs text-muted-foreground">
-            Example quiz accuracy
-          </p>
+          <p className="text-xs text-muted-foreground">Example quiz accuracy</p>
 
-          <p className="mt-1 text-3xl font-bold tracking-tight">
-            92%
-          </p>
+          <p className="mt-1 text-3xl font-bold tracking-tight">92%</p>
         </div>
 
         <div className="flex items-center gap-1 rounded-full bg-success/10 px-3 py-1.5 text-xs font-semibold text-success">
@@ -214,10 +186,7 @@ function ProgressVisual() {
         </div>
       </div>
 
-      <svg
-        viewBox="0 0 420 130"
-        className="mt-5 w-full"
-      >
+      <svg viewBox="0 0 420 130" className="mt-5 w-full">
         {[20, 45, 70, 95, 120].map((y) => (
           <line
             key={y}
@@ -252,7 +221,7 @@ function ProgressVisual() {
         <span>Attempt 7</span>
       </div>
     </div>
-  )
+  );
 }
 
 /* Feature configuration */
@@ -263,8 +232,7 @@ const features = [
     description:
       "Transform complex topics into interactive visual maps. Discover relationships, organize ideas, and explore knowledge at your own pace.",
     icon: Network,
-    iconClass:
-      "bg-violet-500/10 text-violet-700 dark:text-violet-400",
+    iconClass: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
     layout: "lg:col-span-3",
     visual: MindMapVisual,
   },
@@ -273,8 +241,7 @@ const features = [
     description:
       "Generate structured study notes from any topic or mind map concept. Focus on understanding instead of endless searching.",
     icon: NotebookPen,
-    iconClass:
-      "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400",
+    iconClass: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400",
     layout: "lg:col-span-2",
     visual: StudyNotesVisual,
   },
@@ -283,8 +250,7 @@ const features = [
     description:
       "Test your understanding with AI-generated quizzes, adjustable difficulty, instant results, and detailed answer reviews.",
     icon: BrainCircuit,
-    iconClass:
-      "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
+    iconClass: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
     layout: "lg:col-span-2",
     visual: QuizVisual,
   },
@@ -293,17 +259,16 @@ const features = [
     description:
       "Understand your learning journey with performance analytics, quiz history, accuracy metrics, and recent activity.",
     icon: TrendingUp,
-    iconClass:
-      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
+    iconClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
     layout: "lg:col-span-3",
     visual: ProgressVisual,
   },
-]
+];
 
 /* Main feature section */
 
 export function FeaturesSection() {
-  const reduceMotion = useReducedMotion()
+  const reduceMotion = useReducedMotion();
 
   return (
     <section
@@ -312,7 +277,6 @@ export function FeaturesSection() {
       className="relative scroll-mt-24 px-4 py-20 sm:px-6 lg:px-8 lg:py-28"
     >
       <div className="mx-auto max-w-7xl">
-
         {/* Section heading */}
 
         <motion.div
@@ -337,14 +301,12 @@ export function FeaturesSection() {
             className="mt-6 text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl"
           >
             Everything you need to
-            <span className="mt-1 block text-brand">
-              learn smarter.
-            </span>
+            <span className="mt-1 block text-brand">learn smarter.</span>
           </h2>
 
           <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Four powerful tools working together to make
-            learning more visual, interactive, and effective.
+            Four powerful tools working together to make learning more visual,
+            interactive, and effective.
           </p>
         </motion.div>
 
@@ -366,7 +328,7 @@ export function FeaturesSection() {
               }}
               className={cn(
                 "group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 transition-colors duration-300 hover:border-brand/40 sm:p-8",
-                feature.layout
+                feature.layout,
               )}
             >
               <div
@@ -377,7 +339,7 @@ export function FeaturesSection() {
               <div
                 className={cn(
                   "flex size-13 items-center justify-center rounded-2xl",
-                  feature.iconClass
+                  feature.iconClass,
                 )}
               >
                 <feature.icon className="size-6" />
@@ -399,10 +361,10 @@ export function FeaturesSection() {
         </div>
 
         <p className="mt-5 text-center text-xs text-muted-foreground">
-          Feature illustrations use sample content and
-          illustrative performance data.
+          Feature illustrations use sample content and illustrative performance
+          data.
         </p>
       </div>
     </section>
-  )
+  );
 }

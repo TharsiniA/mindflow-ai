@@ -1,6 +1,5 @@
-
-import { Link } from "react-router-dom"
-import { motion, useReducedMotion } from "motion/react"
+import { Link } from "react-router-dom";
+import { motion, useReducedMotion } from "motion/react";
 
 import {
   ArrowRight,
@@ -10,9 +9,9 @@ import {
   BrainCircuit,
   TrendingUp,
   ChevronDown,
-} from "lucide-react"
+} from "lucide-react";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 
 const highlights = [
   {
@@ -31,10 +30,10 @@ const highlights = [
     icon: TrendingUp,
     label: "Progress tracking",
   },
-]
+];
 
 export function HeroSection() {
-  const reduceMotion = useReducedMotion()
+  const reduceMotion = useReducedMotion();
 
   const reveal = (delay: number) => ({
     initial: {
@@ -49,7 +48,7 @@ export function HeroSection() {
       duration: reduceMotion ? 0 : 0.65,
       delay: reduceMotion ? 0 : delay,
     },
-  })
+  });
 
   return (
     <section
@@ -71,15 +70,12 @@ export function HeroSection() {
       </div>
 
       <div className="relative mx-auto max-w-6xl text-center">
-
         {/* Announcement badge */}
         <motion.div {...reveal(0)}>
           <div className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand/10 px-4 py-2 text-xs font-semibold text-brand sm:text-sm">
             <Sparkles className="size-4" />
 
-            <span>
-              The intelligent way to learn
-            </span>
+            <span>The intelligent way to learn</span>
           </div>
         </motion.div>
 
@@ -89,7 +85,6 @@ export function HeroSection() {
           className="mx-auto mt-8 max-w-5xl text-5xl font-bold leading-[1.1] tracking-[-0.045em] text-foreground sm:text-6xl md:text-7xl lg:text-[84px]"
         >
           Turn curiosity into
-
           <span className="mt-2 block bg-linear-to-r from-violet-700 via-indigo-600 to-cyan-700 bg-clip-text pb-2 text-transparent dark:from-violet-300 dark:via-indigo-400 dark:to-cyan-300">
             connected knowledge.
           </span>
@@ -100,9 +95,8 @@ export function HeroSection() {
           {...reveal(0.2)}
           className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg lg:text-xl"
         >
-          Transform complex topics into interactive mind maps,
-          intelligent study notes, and personalized quizzes.
-
+          Transform complex topics into interactive mind maps, intelligent study
+          notes, and personalized quizzes.
           <span className="mt-2 block">
             One intelligent workspace for the way you learn.
           </span>
@@ -120,9 +114,7 @@ export function HeroSection() {
           >
             <Link to="/register">
               <Sparkles className="size-5" />
-
               Start learning
-
               <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
             </Link>
           </Button>
@@ -135,7 +127,6 @@ export function HeroSection() {
           >
             <a href="#features">
               Explore features
-
               <ChevronDown className="size-4" />
             </a>
           </Button>
@@ -159,5 +150,5 @@ export function HeroSection() {
         </motion.div>
       </div>
     </section>
-  )
+  );
 }

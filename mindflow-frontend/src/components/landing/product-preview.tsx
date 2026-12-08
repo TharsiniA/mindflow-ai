@@ -1,5 +1,4 @@
-
-import { useCallback, useState } from "react"
+import { useCallback, useState } from "react";
 
 import {
   ReactFlow,
@@ -14,7 +13,7 @@ import {
   type Node,
   type Edge,
   type NodeProps,
-} from "@xyflow/react"
+} from "@xyflow/react";
 
 import {
   Network,
@@ -27,22 +26,22 @@ import {
   RotateCcw,
   MousePointer2,
   CheckCircle2,
-} from "lucide-react"
+} from "lucide-react";
 
-import { Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button";
 
-import { cn } from "@/lib/utils"
+import { cn } from "@/lib/utils";
 
-import "@xyflow/react/dist/style.css"
+import "@xyflow/react/dist/style.css";
 
 type DemoNodeData = {
-  label: string
-  description: string
-  color: string
-  central?: boolean
-}
+  label: string;
+  description: string;
+  color: string;
+  central?: boolean;
+};
 
-type DemoNode = Node<DemoNodeData, "demo">
+type DemoNode = Node<DemoNodeData, "demo">;
 
 const initialNodes: DemoNode[] = [
   {
@@ -101,7 +100,7 @@ const initialNodes: DemoNode[] = [
       color: "#047857",
     },
   },
-]
+];
 
 const initialEdges: Edge[] = [
   {
@@ -128,7 +127,7 @@ const initialEdges: Edge[] = [
     target: "cv",
     animated: true,
   },
-]
+];
 
 const sidebarItems = [
   { label: "Overview", icon: LayoutDashboard },
@@ -136,21 +135,18 @@ const sidebarItems = [
   { label: "Study Notes", icon: NotebookPen },
   { label: "Quizzes", icon: BrainCircuit },
   { label: "Progress", icon: ChartNoAxesCombined },
-]
+];
 
-import { Handle, Position } from "@xyflow/react"
+import { Handle, Position } from "@xyflow/react";
 
-function MindMapDemoNode({
-  data,
-  selected,
-}: NodeProps<DemoNode>) {
+function MindMapDemoNode({ data, selected }: NodeProps<DemoNode>) {
   return (
     <div
       style={{ backgroundColor: data.color }}
       className={cn(
         "relative flex min-w-[180px] items-center justify-center gap-2 rounded-2xl border border-white/20 px-5 py-4 text-sm font-semibold text-white shadow-lg transition-shadow",
         data.central && "min-w-[230px] py-6 text-base",
-        selected && "ring-4 ring-violet-400/60"
+        selected && "ring-4 ring-violet-400/60",
       )}
     >
       <Handle
@@ -175,42 +171,39 @@ function MindMapDemoNode({
         isConnectable={false}
       />
     </div>
-  )
+  );
 }
 
 const nodeTypes = {
   demo: MindMapDemoNode,
-}
+};
 
 function DemoCanvas() {
+  const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes);
 
-  const [nodes, setNodes, onNodesChange] =
-    useNodesState(initialNodes)
+  const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
 
-  const [edges, setEdges, onEdgesChange] =
-    useEdgesState(initialEdges)
+  const [selectedNode, setSelectedNode] = useState<DemoNodeData>(
+    initialNodes[0].data,
+  );
 
-  const [selectedNode, setSelectedNode] =
-    useState<DemoNodeData>(initialNodes[0].data)
-
-  const { fitView } = useReactFlow()
+  const { fitView } = useReactFlow();
 
   const resetDemo = useCallback(() => {
-    setNodes(initialNodes.map((node) => ({ ...node })))
-    setEdges(initialEdges.map((edge) => ({ ...edge })))
-    setSelectedNode(initialNodes[0].data)
+    setNodes(initialNodes.map((node) => ({ ...node })));
+    setEdges(initialEdges.map((edge) => ({ ...edge })));
+    setSelectedNode(initialNodes[0].data);
 
     requestAnimationFrame(() => {
       void fitView({
         padding: 0.2,
         duration: 500,
-      })
-    })
-  }, [setNodes, setEdges, fitView])
+      });
+    });
+  }, [setNodes, setEdges, fitView]);
 
   return (
     <div className="min-w-0 flex-1">
-
       {/* Workspace toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
         <div className="min-w-0">
@@ -246,9 +239,7 @@ function DemoCanvas() {
           nodeTypes={nodeTypes}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
-          onNodeClick={(_, node) =>
-            setSelectedNode(node.data)
-          }
+          onNodeClick={(_, node) => setSelectedNode(node.data)}
           fitView
           fitViewOptions={{ padding: 0.2 }}
           minZoom={0.2}
@@ -269,20 +260,14 @@ function DemoCanvas() {
             },
           }}
         >
-          <Background
-            variant={BackgroundVariant.Dots}
-            gap={22}
-            size={1.2}
-          />
+          <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} />
 
           <Controls showInteractive={false} />
 
           <MiniMap
             pannable
             zoomable
-            nodeColor={(node) =>
-              String(node.data.color ?? "#7c3aed")
-            }
+            nodeColor={(node) => String(node.data.color ?? "#7c3aed")}
             className="!hidden !rounded-xl !border !border-border sm:!block"
           />
         </ReactFlow>
@@ -299,9 +284,7 @@ function DemoCanvas() {
           </div>
 
           <div>
-            <h4 className="font-semibold">
-              {selectedNode.label}
-            </h4>
+            <h4 className="font-semibold">{selectedNode.label}</h4>
 
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
               {selectedNode.description}
@@ -310,15 +293,15 @@ function DemoCanvas() {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 export function ProductPreview() {
   return (
-   <section
-        id="live-demo"
-        aria-label="Interactive product demonstration"
-        className="relative mx-auto max-w-7xl scroll-mt-24 px-4 pb-24 sm:px-6 lg:px-8 lg:pb-32"
+    <section
+      id="live-demo"
+      aria-label="Interactive product demonstration"
+      className="relative mx-auto max-w-7xl scroll-mt-24 px-4 pb-24 sm:px-6 lg:px-8 lg:pb-32"
     >
       {/* Ambient glow */}
       <div
@@ -327,13 +310,9 @@ export function ProductPreview() {
       />
 
       <div className="shadow-soft overflow-hidden rounded-2xl border border-border bg-card sm:rounded-3xl">
-
         {/* Browser-style header */}
         <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-4 py-4 sm:px-6">
-          <div
-            aria-hidden="true"
-            className="flex items-center gap-1.5"
-          >
+          <div aria-hidden="true" className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-full bg-red-400" />
             <span className="size-2.5 rounded-full bg-amber-400" />
             <span className="size-2.5 rounded-full bg-emerald-400" />
@@ -350,7 +329,6 @@ export function ProductPreview() {
         </div>
 
         <div className="flex">
-
           {/* Illustrative sidebar */}
           <aside className="hidden w-52 shrink-0 flex-col border-r border-border bg-sidebar p-4 lg:flex">
             <div className="mb-8 flex items-center gap-2 px-2">
@@ -358,9 +336,7 @@ export function ProductPreview() {
                 <Network className="size-5" />
               </div>
 
-              <span className="text-sm font-bold">
-                Workspace
-              </span>
+              <span className="text-sm font-bold">Workspace</span>
             </div>
 
             <p className="mb-3 px-3 text-[10px] font-semibold tracking-widest text-muted-foreground uppercase">
@@ -375,7 +351,7 @@ export function ProductPreview() {
                     "flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium",
                     item.label === "Mind Maps"
                       ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                      : "text-muted-foreground"
+                      : "text-muted-foreground",
                   )}
                 >
                   <item.icon className="size-4" />
@@ -388,9 +364,7 @@ export function ProductPreview() {
             <div className="mt-auto rounded-xl border border-brand/15 bg-brand/5 p-4">
               <Sparkles className="mb-3 size-5 text-brand" />
 
-              <p className="text-xs font-semibold">
-                Powered by AI
-              </p>
+              <p className="text-xs font-semibold">Powered by AI</p>
 
               <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                 Connect ideas and discover new ways to learn.
@@ -422,5 +396,5 @@ export function ProductPreview() {
         </span>
       </div>
     </section>
-  )
+  );
 }

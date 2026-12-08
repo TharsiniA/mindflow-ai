@@ -1,27 +1,21 @@
-
-import { useId } from "react"
-import { cn } from "@/lib/utils"
+import { useId } from "react";
+import { cn } from "@/lib/utils";
 
 type BrandLogoProps = {
-  className?: string
-  collapsed?: boolean
-  showTagline?: boolean
-}
+  className?: string;
+  collapsed?: boolean;
+  showTagline?: boolean;
+};
 
 export function BrandLogo({
   className,
   collapsed = false,
   showTagline = false,
 }: BrandLogoProps) {
-  const gradientId = useId()
+  const gradientId = useId();
 
   return (
-    <div
-      className={cn(
-        "inline-flex items-center gap-3",
-        className
-      )}
-    >
+    <div className={cn("inline-flex items-center gap-3", className)}>
       <div className="relative shrink-0">
         <svg
           viewBox="0 0 48 48"
@@ -43,18 +37,9 @@ export function BrandLogo({
             </linearGradient>
           </defs>
 
-          <rect
-            width="48"
-            height="48"
-            rx="14"
-            fill={`url(#${gradientId})`}
-          />
+          <rect width="48" height="48" rx="14" fill={`url(#${gradientId})`} />
 
-          <g
-            stroke="white"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          >
+          <g stroke="white" strokeWidth="1.8" strokeLinecap="round">
             <path d="M24 24L13 13" />
             <path d="M24 24L35 13" />
             <path d="M24 24L13 35" />
@@ -87,5 +72,5 @@ export function BrandLogo({
         </div>
       )}
     </div>
-  )
+  );
 }
