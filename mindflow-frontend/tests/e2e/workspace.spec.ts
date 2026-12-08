@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+﻿import { test, expect } from '@playwright/test'
 const email = `workspace.${Date.now()}@example.com`
 const password = 'MindFlow@Test2026'
 test.beforeAll(async ({ browser }) => {
@@ -26,7 +26,19 @@ test('WORK-001 desktop navigation and active route', async ({ page }) => {
     await link.click()
     await expect(page).toHaveURL(new RegExp('/' + path + '$'))
     await expect(link).toHaveAttribute('aria-current','page')
-    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+const pageHeadings: Record<string, string> = {
+  progress: 'Learning progress',
+  settings: 'Profile & settings',
+}
+
+const headingName = pageHeadings[path] ?? name
+
+    await expect(
+      page.getByRole('heading', {
+        name: headingName,
+        exact: true,
+      })
+    ).toBeVisible()
   }
 })
 test('WORK-002 sidebar collapse and expand', async ({ page }) => {
@@ -53,3 +65,4 @@ test('WORK-004 profile menu and logout', async ({ page }) => {
     await expect(page).toHaveURL(/\/login$/)
   }
 })
+
