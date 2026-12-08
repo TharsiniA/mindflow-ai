@@ -1,13 +1,12 @@
-
 import { useContext } from "react"
-import { ThemeProviderContext } from "@/providers/theme-provider"
+import { ThemeProviderContext } from "@/providers/theme-context"
 
 export function useTheme() {
   const context = useContext(ThemeProviderContext)
 
-  if (!context) {
+  if (context === undefined) {
     throw new Error(
-      "useTheme must be used within a ThemeProvider"
+      "useTheme must be used within a ThemeProvider",
     )
   }
 

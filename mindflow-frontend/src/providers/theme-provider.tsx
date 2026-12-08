@@ -1,28 +1,16 @@
 
-import {
-  createContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react"
+import { useEffect, useState, type ReactNode } from "react"
 
-export type Theme = "dark" | "light" | "system"
+import {
+  ThemeProviderContext,
+  type Theme,
+} from "@/providers/theme-context"
 
 type ThemeProviderProps = {
   children: ReactNode
   defaultTheme?: Theme
   storageKey?: string
 }
-
-type ThemeProviderState = {
-  theme: Theme
-  setTheme: (theme: Theme) => void
-}
-
-export const ThemeProviderContext =
-  createContext<ThemeProviderState | undefined>(
-    undefined
-  )
 
 export function ThemeProvider({
   children,
@@ -41,7 +29,7 @@ export function ThemeProvider({
         return storedTheme
       }
     } catch {
-      // Use the default theme if storage is unavailable.
+      // Use the default theme when storage is unavailable.
     }
 
     return defaultTheme
@@ -50,7 +38,7 @@ export function ThemeProvider({
   useEffect(() => {
     const root = document.documentElement
     const mediaQuery = window.matchMedia(
-      "(prefers-color-scheme: dark)"
+      "(prefers-color-scheme: dark)",
     )
 
     const applyTheme = () => {
@@ -88,9 +76,7 @@ export function ThemeProvider({
   }
 
   return (
-    <ThemeProviderContext.Provider
-      value={{ theme, setTheme }}
-    >
+    <ThemeProviderContext.Provider value={{ theme, setTheme }}>
       {children}
     </ThemeProviderContext.Provider>
   )
