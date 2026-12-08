@@ -34,3 +34,10 @@ Thumbs.db
 # Backend runtime logs
 /mindflow-backend/startup-error.txt
 /mindflow-backend/startup-log.txt
+
+# Environment variables
+.env
+.env.*
+!.env.example
+/test-results/
+/playwright-report/
