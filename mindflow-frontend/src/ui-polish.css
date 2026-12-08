@@ -1,0 +1,26 @@
+/* Keep keyboard focus visible without changing pointer interactions. */
+:where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+/* Allow long user-generated content to wrap on narrow screens. */
+main :where(h1, h2, h3, p, li) {
+  overflow-wrap: anywhere;
+}
+
+main :where(img, video) {
+  max-width: 100%;
+  height: auto;
+}
+
+main pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+}
