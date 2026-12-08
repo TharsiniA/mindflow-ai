@@ -1,28 +1,19 @@
-import QuizPlayer from "@/pages/quizzes/quiz-player";
-import QuizPage from "@/pages/quizzes/quiz-page";
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
-import MindMapEditor from "@/pages/mindmaps/mindmap-editor";
-import MindMapsPage from "@/pages/mindmaps/mindmaps-page";
-import StudyNotesPage from "@/pages/notes/study-notes-page";
-import LandingPage from "@/pages/landing/landing-page";
-import LoginPage from "@/pages/auth/login-page";
-import RegisterPage from "@/pages/auth/register-page";
-import { AuthProvider } from "@/providers/auth-provider";
-import { ProtectedRoute } from "./protected-route";
-import DashboardPage from "@/pages/dashboard/dashboard-page";
-import { Button } from "@/components/ui/button";
-import { WorkspaceLayout } from "@/components/layout/workspace-layout";
-
-function PendingPage({ title }: { title: string }) {
-  return (
-    <section className="rounded-2xl border border-border bg-card p-8">
-      <h1 className="text-2xl font-bold">{title}</h1>
-      <p className="mt-3 text-muted-foreground">
-        This module is not implemented yet.
-      </p>
-    </section>
-  );
-}
+import SettingsPage from '@/pages/settings/settings-page'
+import ProgressPage from '@/pages/progress/progress-page'
+import QuizPlayer from '@/pages/quizzes/quiz-player'
+import QuizPage from '@/pages/quizzes/quiz-page'
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
+import MindMapEditor from '@/pages/mindmaps/mindmap-editor'
+import MindMapsPage from '@/pages/mindmaps/mindmaps-page'
+import StudyNotesPage from '@/pages/notes/study-notes-page'
+import LandingPage from '@/pages/landing/landing-page'
+import LoginPage from '@/pages/auth/login-page'
+import RegisterPage from '@/pages/auth/register-page'
+import { AuthProvider } from '@/providers/auth-provider'
+import { ProtectedRoute } from './protected-route'
+import DashboardPage from '@/pages/dashboard/dashboard-page'
+import { Button } from '@/components/ui/button'
+import { WorkspaceLayout } from '@/components/layout/workspace-layout'
 
 function NotFoundPage() {
   return (
@@ -30,12 +21,10 @@ function NotFoundPage() {
       <div>
         <h1 className="text-8xl font-bold text-brand">404</h1>
         <p className="my-5">Page not found</p>
-        <Button asChild>
-          <Link to="/">Back to home</Link>
-        </Button>
+        <Button asChild><Link to="/">Back to home</Link></Button>
       </div>
     </main>
-  );
+  )
 }
 
 export function AppRouter() {
@@ -54,19 +43,13 @@ export function AppRouter() {
               <Route path="/notes" element={<StudyNotesPage />} />
               <Route path="/quizzes" element={<QuizPage />} />
               <Route path="/quizzes/:id" element={<QuizPlayer />} />
-              <Route
-                path="/progress"
-                element={<PendingPage title="Progress" />}
-              />
-              <Route
-                path="/settings"
-                element={<PendingPage title="Settings" />}
-              />
+              <Route path="/progress" element={<ProgressPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </AuthProvider>
     </BrowserRouter>
-  );
+  )
 }
