@@ -1,0 +1,110 @@
+name: MindFlow CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mindflow-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Run backend regression tests
+        run: bash mvnw -B '-Dtest=BackendIntegrationTest,AiMindMapValidatorTest,StudyNoteServiceTest,ProgressServiceTest,QuizGenerationValidatorTest,QuizServiceTest' test
+      - name: Upload backend test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-results
+          path: mindflow-backend/target/surefire-reports/
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: mindflow_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mindflow_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      CI: 'true'
+      DB_PASSWORD: ci-only-password
+      JWT_SECRET: dGVzdC1vbmx5LWtleS0zMi1ieXRlcy1sb25nISEhISE=
+      GROQ_API_KEY: ci-placeholder-not-a-real-key
+      GEMINI_API_KEY: ci-placeholder-not-a-real-key
+      APP_AI_GROQ_BASE_URL: http://127.0.0.1:9
+      APP_AI_GEMINI_BASE_URL: http://127.0.0.1:9
+      APP_AI_FALLBACK_ENABLED: 'false'
+      VITE_API_BASE_URL: http://localhost:8080/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mindflow-frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: mindflow-frontend
+        run: npm ci
+      - name: Lint and build
+        working-directory: mindflow-frontend
+        run: |
+          npm run lint
+          npm run build
+      - name: Install Chromium
+        working-directory: mindflow-frontend
+        run: npx playwright install --with-deps chromium
+      - name: Start backend
+        working-directory: mindflow-backend
+        run: |
+          bash mvnw -B -DskipTests package
+          nohup java -jar target/*.jar > "$RUNNER_TEMP/mindflow-backend.log" 2>&1 &
+          for attempt in {1..90}; do
+            if curl --fail --silent http://localhost:8080/api/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/mindflow-backend.log"
+          exit 1
+      - name: Run Playwright regression tests
+        working-directory: mindflow-frontend
+        run: npx playwright test --project=chromium
+      - name: Upload frontend test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-test-results
+          path: |
+            mindflow-frontend/playwright-report/
+            mindflow-frontend/test-results/
+            ${{ runner.temp }}/mindflow-backend.log
