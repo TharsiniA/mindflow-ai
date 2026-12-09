@@ -29,12 +29,20 @@ public class QuizPromptBuilder {
                 3. Option labels must be A, B, C and D.
                 4. Exactly one option must be correct.
                 5. All four options must be different.
-                6. Questions must be clear and educational.
-                7. Avoid duplicate questions.
-                8. Incorrect options must be plausible.
-                9. Do not include information outside the supplied topic
-                   or source content when source content is provided.
-                10. Return only JSON matching the provided JSON schema.
+                6. Questions must be clear, self-contained, and unambiguously worded.
+                7. If a question depends on a specific programming language, API,
+                   or implementation convention (for example, returning -1 vs null
+                   vs throwing an exception, or 0-based vs 1-based indexing), state
+                   that language or convention explicitly in the question text.
+                   Never treat an implementation-specific detail as universal.
+                8. Avoid duplicate or trivially rephrased questions; cover distinct
+                   concepts across the quiz.
+                9. Incorrect options must be plausible yet clearly wrong, with no
+                   overlap with the correct answer. Avoid "All of the above" or
+                   "None of the above" options.
+                10. Do not include information outside the supplied topic
+                    or source content when source content is provided.
+                11. Return only JSON matching the provided JSON schema.
 
                 DIFFICULTY GUIDELINES:
 

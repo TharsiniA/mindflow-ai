@@ -134,17 +134,24 @@ public class GlobalExceptionHandler {
             AiGenerationException exception,
             HttpServletRequest request) {
 
-        System.err.println("AI Generation Error: " + exception.getMessage());
+        logger.warn("AI Generation Error: {}", exception.getMessage());
+
+        String raw = exception.getMessage() == null ? "" : exception.getMessage();
+        boolean rateLimited = raw.toLowerCase().contains("rate limit");
+        int status = rateLimited ? 503 : 502;
+        String safeMessage = rateLimited
+                ? "AI service is temporarily busy. Please wait a moment and try again."
+                : "AI generation failed. Please try again.";
 
         ErrorResponse error = new ErrorResponse(
-                502,
-                "AI generation failed. Please try again.",
+                status,
+                safeMessage,
                 request.getRequestURI(),
                 LocalDateTime.now(),
                 null
         );
 
-        return ResponseEntity.status(502).body(error);
+        return ResponseEntity.status(status).body(error);
     }
 
     @ExceptionHandler(OptimisticLockingFailureException.class)
