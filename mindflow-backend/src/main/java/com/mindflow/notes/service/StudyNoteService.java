@@ -223,7 +223,10 @@ public class StudyNoteService {
 
         validateGeneratedNote(generatedNote);
 
-        return generatedNote;
+        return new GeneratedStudyNote(
+                generatedNote.title(),
+                StudyNoteContentNormalizer.normalize(generatedNote.content())
+        );
     }
 
     // Find authenticated user
@@ -306,7 +309,7 @@ public class StudyNoteService {
                 studyNote.getId(),
                 studyNote.getTopic(),
                 studyNote.getTitle(),
-                studyNote.getContent(),
+                StudyNoteContentNormalizer.normalize(studyNote.getContent()),
                 studyNote.getCreatedAt(),
                 studyNote.getUpdatedAt(),
                 mindMapId,
