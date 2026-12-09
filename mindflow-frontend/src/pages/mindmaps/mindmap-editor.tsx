@@ -3,6 +3,8 @@ import { useEffect, useState, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ReactFlow,
+  ReactFlowProvider,
+  useReactFlow,
   Background,
   Controls,
   MiniMap,
@@ -31,7 +33,11 @@ type Graph = {
 type MapNode = Node<{ label: string; dbId?: number }>;
 export default function MindMapEditor() {
   const { id } = useParams();
-  return <Editor key={id} id={id || ""} />;
+  return (
+    <ReactFlowProvider key={id}>
+      <Editor id={id || ""} />
+    </ReactFlowProvider>
+  );
 }
 function Editor({ id }: { id: string }) {
   const [nodes, setNodes, onNodesChange] = useNodesState<MapNode>([]);
@@ -45,6 +51,7 @@ function Editor({ id }: { id: string }) {
   const [selected, setSelected] = useState(""),
     [selectedEdge, setSelectedEdge] = useState("");
   const panel = useRef<HTMLDivElement>(null);
+  const { screenToFlowPosition } = useReactFlow();
   function apply(g: Graph) {
     setGraph(g);
     setNodes(
@@ -144,7 +151,16 @@ function Editor({ id }: { id: string }) {
           label: String(e.label ?? ""),
         })),
       });
+      const previousNode = nodes.find((n) => n.id === selected);
+      const savedNode = previousNode && data.nodes.find((n) =>
+        previousNode.data.dbId != null
+          ? n.id === previousNode.data.dbId
+          : n.label === previousNode.data.label.trim() &&
+            n.positionX === previousNode.position.x &&
+            n.positionY === previousNode.position.y
+      );
       apply(data);
+      if (savedNode) setSelected(String(savedNode.id));
       setNotice("Graph saved successfully.");
     } catch (e) {
       if (axios.isAxiosError(e) && e.response?.status === 409) {
@@ -224,7 +240,7 @@ function Editor({ id }: { id: string }) {
             e.preventDefault();
         }}
       >
-        â† Mind Maps
+        ← Mind Maps
       </Link>
       <h1 className="text-2xl font-bold break-words">
         {graph?.title ?? "Mind Map Editor"}
@@ -236,22 +252,25 @@ function Editor({ id }: { id: string }) {
       )}
       {notice && <p role="status">{notice}</p>}
       {!graph ? (
-        <p>{error ? "Unable to load graph." : "Loading graphâ€¦"}</p>
+        <p>{error ? "Unable to load graph." : "Loading graph…"}</p>
       ) : (
         <>
           <div className="flex flex-wrap gap-2">
             <Button
               disabled={busy || nodes.length >= 200}
               onClick={() => {
+                const bounds = panel.current?.getBoundingClientRect();
+                if (!bounds) return;
+                const position = screenToFlowPosition({
+                  x: bounds.left + bounds.width / 2,
+                  y: bounds.top + bounds.height / 2,
+                });
                 const key = crypto.randomUUID();
                 setNodes((ns) => [
                   ...ns,
                   {
                     id: key,
-                    position: {
-                      x: 80 + ns.length * 20,
-                      y: 80 + ns.length * 20,
-                    },
+                    position,
                     data: { label: "New node" },
                   },
                 ]);
@@ -290,12 +309,12 @@ function Editor({ id }: { id: string }) {
               Fullscreen
             </Button>
             <span className="text-sm self-center">
-              {dirty ? "Unsaved changes" : "Saved"} Â· Version {graph.version}
+              {dirty ? "Unsaved changes" : "Saved"} · Version {graph.version}
             </span>
           </div>
           <div
             ref={panel}
-            className="h-[55vh] min-h-[320px] rounded-xl border bg-card overflow-hidden"
+            className="relative h-[55vh] min-h-[320px] rounded-xl border bg-card overflow-hidden"
           >
             <ReactFlow
               nodes={nodes}
@@ -316,6 +335,8 @@ function Editor({ id }: { id: string }) {
               nodesConnectable={!busy}
               deleteKeyCode={null}
               fitView
+              minZoom={0.05}
+              fitViewOptions={{ padding: 0.2 }}
             >
               <Background />
               <Controls />
