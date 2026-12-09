@@ -231,6 +231,22 @@ public class GroqProvider implements AiProvider {
                 String errorCode =
                         extractErrorCode(responseBody);
 
+                try {
+                    String message = objectMapper
+                            .readTree(responseBody)
+                            .path("error")
+                            .path("message")
+                            .asText("Unavailable");
+
+                    logger.warn(
+                            "Groq diagnostic: model={}, message={}",
+                            config.model(),
+                            message.replaceAll("[\\r\\n]", " ")
+                    );
+                } catch (Exception ignored) {
+                    logger.warn("Unable to parse Groq error message");
+                }
+
                 logger.warn(
                 "Groq API error: status={}, code={}, attempt={}/{}",
                 statusCode,
