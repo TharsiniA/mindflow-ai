@@ -54,7 +54,8 @@ public class GroqProvider implements AiProvider {
 
         return executeGeneration(
                 prompt,
-                Map.of("type", "json_object")
+                Map.of("type", "json_object"),
+                false
         );
     }
 
@@ -80,14 +81,16 @@ public class GroqProvider implements AiProvider {
 
         return executeGeneration(
                 prompt,
-                responseFormat
+                responseFormat,
+                "study_note".equals(responseSchema.name())
         );
     }
 
     // Shared generation logic
     private String executeGeneration(
             String prompt,
-            Map<String, Object> responseFormat) {
+            Map<String, Object> responseFormat,
+            boolean studyNote) {
 
         AiProperties.ProviderConfig config =
                 properties.groq();
@@ -100,8 +103,11 @@ public class GroqProvider implements AiProvider {
             );
         }
 
+        // Only study notes use a bounded JSON-mode recovery attempt.
+        int maxAttempts = studyNote ? 3 : MAX_ATTEMPTS;
+
         for (int attempt = 1;
-             attempt <= MAX_ATTEMPTS;
+             attempt <= maxAttempts;
              attempt++) {
 
             String currentPrompt = prompt;
@@ -123,6 +129,13 @@ public class GroqProvider implements AiProvider {
                         """;
             }
 
+            boolean recovery = studyNote && attempt == 3;
+            if (recovery) {
+                currentPrompt += "\nReturn exactly two string fields: title and content. "
+                        + "Do not include any other fields.";
+                logger.info("Using study note JSON-mode recovery");
+            }
+
             Map<String, Object> requestBody = Map.of(
                     "model", config.model(),
                     "temperature", 0,
@@ -138,7 +151,9 @@ public class GroqProvider implements AiProvider {
                                     "content", currentPrompt
                             )
                     ),
-                    "response_format", responseFormat
+                    "response_format", recovery
+                            ? Map.of("type", "json_object")
+                            : responseFormat
             );
 
             try {
@@ -146,7 +161,7 @@ public class GroqProvider implements AiProvider {
                 logger.info(
                         "Groq generation attempt {}/{}",
                         attempt,
-                        MAX_ATTEMPTS
+                        maxAttempts
                 );
 
                 JsonNode response = restClient.post()
@@ -198,13 +213,14 @@ public class GroqProvider implements AiProvider {
                     );
                 }
 
-                if (!isValidJsonObject(content)) {
+                if (!isValidJsonObject(content) ||
+                        (studyNote && !isValidStudyNote(content))) {
 
                     logger.warn(
                             "Groq returned invalid JSON"
                     );
 
-                    if (attempt < MAX_ATTEMPTS) {
+                    if (attempt < maxAttempts) {
                         continue;
                     }
 
@@ -237,12 +253,12 @@ public class GroqProvider implements AiProvider {
                 statusCode,
                 errorCode,
                 attempt,
-                MAX_ATTEMPTS
+                maxAttempts
         );
 
                 if (statusCode == 400 &&
                         "json_validate_failed".equals(errorCode) &&
-                        attempt < MAX_ATTEMPTS) {
+                        attempt < maxAttempts) {
 
                     logger.warn(
                             "Retrying Groq generation due to invalid JSON"
@@ -293,6 +309,23 @@ public class GroqProvider implements AiProvider {
 
         } catch (Exception exception) {
 
+            return false;
+        }
+    }
+
+    // Enforce the study note schema even when Groq uses JSON mode.
+    private boolean isValidStudyNote(String content) {
+        try {
+            JsonNode note = objectMapper.readTree(content);
+            JsonNode title = note.path("title");
+            JsonNode body = note.path("content");
+            return note.isObject() && note.size() == 2
+                    && title.isTextual() && body.isTextual()
+                    && !title.asText().isBlank()
+                    && title.asText().length() <= 200
+                    && !body.asText().isBlank()
+                    && body.asText().length() <= 50000;
+        } catch (Exception exception) {
             return false;
         }
     }
