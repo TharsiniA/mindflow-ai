@@ -12,6 +12,20 @@
 
 Create an account to explore the learning workspace. The free-tier backend may take time to wake up after inactivity.
 
+## Screenshots
+
+### Interactive Mind Map Editor (Desktop & Mobile)
+
+| Desktop (`1440×900`) | Mobile (`390×844`) |
+| --- | --- |
+| ![MindFlow AI Mind Map Desktop](docs/screenshots/mindmap-desktop.png) | ![MindFlow AI Mind Map Mobile](docs/screenshots/mindmap-mobile.png) |
+
+### Learning Workspace
+
+| Dashboard | AI Study Notes | Quiz Results |
+| --- | --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Study Notes](docs/screenshots/study-notes.png) | ![Quiz Results](docs/screenshots/quiz-results.png) |
+
 ## Features
 
 | Module | Capabilities |
@@ -197,7 +211,6 @@ Set `VITE_API_BASE_URL` on Vercel to the deployed backend API URL, including `/a
 - Free-tier Render hosting can introduce cold-start delays (30–60s after inactivity); the login and registration screens provide progressive cold-start status and cancellation/retry controls.
 - AI availability and latency depend on Groq provider quotas and service health.
 - The per-user AI rate limiter (`AiRequestLimiter`) is instance-local; a distributed store (e.g., Redis) would be needed for multi-instance deployments.
-- Production end-to-end verification of the `fix/final-qa-and-polish` changes requires merging/pushing and deploying to Render and Vercel.
 
 ## Project purpose
 

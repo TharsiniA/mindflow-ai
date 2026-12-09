@@ -14,12 +14,15 @@ MindFlow AI uses layered automated testing, covering backend business logic, API
 
 ## 2. Recorded verification results
 
-The following results reflect verified runs on the `fix/final-qa-and-polish` branch (local Docker/Testcontainers + Chromium Playwright):
+The following results reflect verified runs on `main` (local Docker/Testcontainers, GitHub Actions CI run `48332076523`, and live Render/Vercel production):
 
 - **Backend suite (`mvnw test`):** 82 tests passed across 10 test classes (`AiRequestLimiterTest`, `BackendIntegrationTest`, `AiMindMapValidatorTest`, `AiGraphLayoutServiceTest`, `GroqProviderTest`, `StudyNoteContentNormalizerTest`, `StudyNoteServiceTest`, `ProgressServiceTest`, `QuizGenerationValidatorTest`, `QuizServiceTest`).
 - **Frontend lint & build:** `eslint .` and `tsc -b && vite build` passed with zero errors.
-- **Frontend Playwright E2E:** 58 Chromium E2E tests covering authentication (including cold-start wait/cancel/retry), dashboard, mind map library, editor save/optimistic-lock conflict, responsive mind map rendering (`1440x900`, `1366x768`, `768x1024`, `390x844`, `360x800`), mobile fullscreen/auto-layout, node learning, study notes Markdown rendering, quizzes, progress, settings, and UI polish.
-- **Note on production deployment:** Changes on `fix/final-qa-and-polish` are ready for review and have not been pushed/merged or deployed to Render/Vercel yet pending approval.
+- **Frontend Playwright E2E:** 58 Chromium E2E tests passed, covering authentication (including cold-start wait/cancel/retry), dashboard, mind map library, editor save/optimistic-lock conflict, responsive mind map rendering (`1440×900`, `1366×768`, `768×1024`, `390×844`, `360×800`), mobile fullscreen/auto-layout, node learning, study notes Markdown rendering, quizzes, progress, settings, and UI polish.
+- **GitHub Actions CI (`48332076523`):** Both `backend` and `frontend` jobs completed with `success` on merge commit `d07f522`.
+- **Live production (`test-production.ps1` + 3-topic verification):**
+  - `PROD-001` (health, security, CORS), `PROD-002` (mobile validation & protected routes), and `PROD-003` (live learning journey + mobile canvas check) all passed (`1.4m`).
+  - Three live AI-generated mind maps (`Photosynthesis`: 16 nodes / 15 edges; `Database Normalization`: 18 nodes / 17 edges; `Binary Search Trees`: 17 nodes / 16 edges) verified with root at `(0, 0)`, 0 overlapping nodes, 0 horizontal overflow, and 100% node visibility on both desktop (`1440×900`) and mobile (`390×844`), with interactive edit/save/reload persistence verified on `Photosynthesis` (and `Computer networking fundamentals` in `PROD-003`), standalone study note generation, quiz generation/scoring (`5/5 · 100%`), dashboard (`3` mind maps), and progress (`1` attempt).
 
 ### Production scenarios
 
