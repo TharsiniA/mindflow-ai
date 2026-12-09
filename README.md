@@ -17,11 +17,11 @@ Create an account to explore the learning workspace. The free-tier backend may t
 | Module | Capabilities |
 | --- | --- |
 | Authentication | Registration, login, JWT-based authentication and protected routes |
-| Mind maps | AI-generated concept graphs, interactive editing, node and edge management, graph saving and PNG export |
-| Study notes | AI-generated notes from topics or saved mind map nodes; edit, search, copy and download notes |
-| Quizzes | Topic- and mind-map-based multiple-choice quizzes, difficulty selection, server-side scoring and attempt history |
+| Mind maps | AI-generated hierarchical concept graphs, deterministic balanced tree layout, custom category-colored nodes, interactive editing, auto-layout, responsive mobile fit-view/fullscreen and PNG export |
+| Study notes | AI-generated plain Markdown notes from topics or saved mind map nodes; edit, search, copy and download notes |
+| Quizzes | Topic- and mind-map-based multiple-choice quizzes, difficulty selection, unambiguous prompt guidelines, server-side scoring and attempt history |
 | Progress | Learning statistics, quiz performance and recent activity |
-| Workspace | Responsive navigation, dashboard and light/dark/system themes |
+| Workspace | Responsive navigation, dashboard, cold-start aware auth feedback and light/dark/system themes |
 
 ## Technology stack
 
@@ -193,7 +193,11 @@ Set `VITE_API_BASE_URL` on Vercel to the deployed backend API URL, including `/a
 
 ## Current scope and limitations
 
-AI-generated learning content may contain inaccuracies and should be checked against reliable study material. Free-tier hosting can introduce cold starts and provider quotas. The current rate limiter is instance-local; distributed rate limiting would be needed for a multi-instance deployment.
+- AI-generated learning content may contain inaccuracies and should be verified against authoritative study material.
+- Free-tier Render hosting can introduce cold-start delays (30–60s after inactivity); the login and registration screens provide progressive cold-start status and cancellation/retry controls.
+- AI availability and latency depend on Groq provider quotas and service health.
+- The per-user AI rate limiter (`AiRequestLimiter`) is instance-local; a distributed store (e.g., Redis) would be needed for multi-instance deployments.
+- Production end-to-end verification of the `fix/final-qa-and-polish` changes requires merging/pushing and deploying to Render and Vercel.
 
 ## Project purpose
 

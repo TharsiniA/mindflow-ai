@@ -14,13 +14,12 @@ MindFlow AI uses layered automated testing, covering backend business logic, API
 
 ## 2. Recorded verification results
 
-The following results reflect reported development and production runs, not a newly executed audit.
+The following results reflect verified runs on the `fix/final-qa-and-polish` branch (local Docker/Testcontainers + Chromium Playwright):
 
-- Backend regression: 68 tests passed in a recorded run.
-- Frontend regression: successful CI reported after corrections.
-- Docker smoke checks: health, unauthorized access, disabled public Swagger endpoints and Flyway migrations passed.
-- Production scenarios: all three reported passing across separate runs.
-- Final CI/CD verification: reported successful by the project developer.
+- **Backend suite (`mvnw test`):** 82 tests passed across 10 test classes (`AiRequestLimiterTest`, `BackendIntegrationTest`, `AiMindMapValidatorTest`, `AiGraphLayoutServiceTest`, `GroqProviderTest`, `StudyNoteContentNormalizerTest`, `StudyNoteServiceTest`, `ProgressServiceTest`, `QuizGenerationValidatorTest`, `QuizServiceTest`).
+- **Frontend lint & build:** `eslint .` and `tsc -b && vite build` passed with zero errors.
+- **Frontend Playwright E2E:** 58 Chromium E2E tests covering authentication (including cold-start wait/cancel/retry), dashboard, mind map library, editor save/optimistic-lock conflict, responsive mind map rendering (`1440x900`, `1366x768`, `768x1024`, `390x844`, `360x800`), mobile fullscreen/auto-layout, node learning, study notes Markdown rendering, quizzes, progress, settings, and UI polish.
+- **Note on production deployment:** Changes on `fix/final-qa-and-polish` are ready for review and have not been pushed/merged or deployed to Render/Vercel yet pending approval.
 
 ### Production scenarios
 

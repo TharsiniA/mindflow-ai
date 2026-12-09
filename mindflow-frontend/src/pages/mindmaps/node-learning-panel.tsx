@@ -73,7 +73,7 @@ export default function NodeLearningPanel({
           numberOfQuestions: count,
         });
         setNotice(
-          "Node quiz generated successfully. Available in the quiz library once enabled.",
+          "Node quiz generated successfully. Open it from the Quizzes library.",
         );
       }
     } catch (cause) {

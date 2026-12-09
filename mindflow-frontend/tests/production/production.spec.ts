@@ -73,8 +73,26 @@ test('PROD-003 live learning journey', async ({ page }) => {
     await page.getByLabel('Topic', { exact: true }).fill('Computer networking fundamentals')
     const map = await generate(page, 'ai/mindmaps/generate', 'Generate mind map')
     expect(map.id).toBeGreaterThan(0)
+    expect(map.nodes.length).toBeGreaterThanOrEqual(8)
     mapId = map.id
     await page.goto(`/mindmaps/${mapId}`)
+    await expect(page.locator('.react-flow__node')).toHaveCount(map.nodes.length)
+
+    // Verify mobile mind map canvas visibility
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForTimeout(350)
+    const mobileVisible = await page.evaluate(() => {
+      const pane = document.querySelector('[data-testid="mindmap-canvas-container"]')?.getBoundingClientRect()
+      if (!pane) return 0
+      return [...document.querySelectorAll('.react-flow__node')].filter((el) => {
+        const r = el.getBoundingClientRect()
+        return r.right > pane.left && r.left < pane.right && r.bottom > pane.top && r.top < pane.bottom
+      }).length
+    })
+    expect(mobileVisible).toBe(map.nodes.length)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+
+    await page.setViewportSize({ width: 1280, height: 720 })
     await page.getByRole('button', { name: 'Add node' }).click()
     await page.getByLabel('Node label').fill('Production QA saved node')
     await page.getByRole('button', { name: 'Save graph' }).click()

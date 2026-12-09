@@ -1,36 +1,197 @@
 import NodeLearningPanel from "./node-learning-panel";
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  useNodesInitialized,
   Background,
+  BackgroundVariant,
   Controls,
   MiniMap,
+  Handle,
+  Position,
   useNodesState,
   useEdgesState,
-  type Node,
+  type NodeProps,
   type Edge,
   type Connection,
 } from "@xyflow/react";
 import axios from "axios";
+import {
+  Sparkles,
+  Network,
+  Maximize2,
+  Minimize2,
+  Scan,
+  LayoutGrid,
+  Plus,
+  Save,
+  RotateCcw,
+  Download,
+} from "lucide-react";
 import { apiClient, apiError } from "@/services/api-client";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  computeClientMindMapLayout,
+  decorateFlowGraph,
+  exportMindMapPng,
+  type MindMapFlowNode,
+  type RawGraphEdge,
+  type RawGraphNode,
+} from "./mindmap-graph-utils";
 import "@xyflow/react/dist/style.css";
+
 type Graph = {
   id: number;
   title: string;
   version: number;
-  nodes: { id: number; label: string; positionX: number; positionY: number }[];
-  edges: {
-    id: number;
-    sourceNodeId: number;
-    targetNodeId: number;
-    label: string;
-  }[];
+  nodes: RawGraphNode[];
+  edges: RawGraphEdge[];
 };
-type MapNode = Node<{ label: string; dbId?: number }>;
+
+function MindMapNodeCard({ data, selected }: NodeProps<MindMapFlowNode>) {
+  const isRoot = Boolean(data.isRoot);
+  const depth = data.depth ?? 1;
+  const accent = data.accent ?? "#7c3aed";
+
+  const handleClass =
+    "!size-2.5 !border-2 !border-background !bg-brand/80 !opacity-60 hover:!opacity-100";
+
+  return (
+    <div
+      style={
+        isRoot
+          ? {
+              background: "linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)",
+            }
+          : {
+              borderLeftColor: accent,
+              borderLeftWidth: depth === 1 ? "4px" : "3px",
+            }
+      }
+      className={cn(
+        "relative flex min-w-[140px] max-w-[230px] items-center gap-2 rounded-xl border px-3.5 py-2.5 text-left shadow-sm transition-shadow select-none",
+        isRoot
+          ? "min-w-[175px] max-w-[250px] border-white/25 px-4 py-3 text-white shadow-md"
+          : depth === 1
+            ? "border-border bg-card text-card-foreground font-semibold"
+            : "border-border/80 bg-card/95 text-card-foreground text-sm",
+        selected &&
+          (isRoot
+            ? "ring-4 ring-violet-400/50 shadow-lg"
+            : "ring-2 ring-brand shadow-md"),
+      )}
+    >
+      <Handle
+        type="target"
+        position={Position.Left}
+        id="tl"
+        className={handleClass}
+      />
+      <Handle
+        type="source"
+        position={Position.Left}
+        id="sl"
+        className={handleClass}
+      />
+
+      {isRoot ? (
+        <Sparkles className="size-4 shrink-0 text-white/90" aria-hidden="true" />
+      ) : depth === 1 ? (
+        <Network
+          className="size-3.5 shrink-0"
+          style={{ color: accent }}
+          aria-hidden="true"
+        />
+      ) : (
+        <span
+          className="size-2 shrink-0 rounded-full"
+          style={{ backgroundColor: accent }}
+          aria-hidden="true"
+        />
+      )}
+
+      <span className="break-words leading-snug">{data.label}</span>
+
+      <Handle
+        type="target"
+        position={Position.Right}
+        id="tr"
+        className={handleClass}
+      />
+      <Handle
+        type="source"
+        position={Position.Right}
+        id="sr"
+        className={handleClass}
+      />
+    </div>
+  );
+}
+
+const nodeTypes = {
+  mindmap: MindMapNodeCard,
+};
+
+function ViewportAutoFitter({
+  fitToken,
+  containerRef,
+}: {
+  fitToken: number;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  const { fitView } = useReactFlow();
+  const nodesInitialized = useNodesInitialized();
+  const lastFittedToken = useRef(-1);
+
+  const runFit = useCallback(
+    (duration = 220) => {
+      const compact = window.innerWidth < 640;
+      requestAnimationFrame(() => {
+        void fitView({
+          padding: compact ? 0.12 : 0.18,
+          duration,
+          maxZoom: 1.25,
+        });
+      });
+    },
+    [fitView],
+  );
+
+  useEffect(() => {
+    if (!nodesInitialized || lastFittedToken.current === fitToken) return;
+    lastFittedToken.current = fitToken;
+    runFit(220);
+  }, [nodesInitialized, fitToken, runFit]);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    let frame = 0;
+    let first = true;
+    const observer = new ResizeObserver(() => {
+      if (first) {
+        first = false;
+        return;
+      }
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (nodesInitialized) runFit(180);
+      });
+    });
+    observer.observe(element);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [containerRef, nodesInitialized, runFit]);
+
+  return null;
+}
+
 export default function MindMapEditor() {
   const { id } = useParams();
   return (
@@ -39,63 +200,70 @@ export default function MindMapEditor() {
     </ReactFlowProvider>
   );
 }
+
 function Editor({ id }: { id: string }) {
-  const [nodes, setNodes, onNodesChange] = useNodesState<MapNode>([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<MindMapFlowNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const [graph, setGraph] = useState<Graph | null>(null);
-  const [dirty, setDirty] = useState(false),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [notice, setNotice] = useState(""),
-    [conflict, setConflict] = useState(false);
-  const [selected, setSelected] = useState(""),
-    [selectedEdge, setSelectedEdge] = useState("");
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [conflict, setConflict] = useState(false);
+  const [selected, setSelected] = useState("");
+  const [selectedEdge, setSelectedEdge] = useState("");
+  const [fitToken, setFitToken] = useState(0);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const [isCssFullscreen, setIsCssFullscreen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
-  const { screenToFlowPosition } = useReactFlow();
-  function apply(g: Graph) {
-    setGraph(g);
-    setNodes(
-      g.nodes.map((n) => ({
-        id: String(n.id),
-        position: { x: n.positionX, y: n.positionY },
-        data: { label: n.label, dbId: n.id },
-      })),
-    );
-    setEdges(
-      g.edges.map((e) => ({
-        id: String(e.id),
-        source: String(e.sourceNodeId),
-        target: String(e.targetNodeId),
-        label: e.label,
-      })),
-    );
-    setDirty(false);
-    setSelected("");
-    setSelectedEdge("");
-    setConflict(false);
-  }
+  const { screenToFlowPosition, fitView } = useReactFlow();
+
+  const isFullscreen = isNativeFullscreen || isCssFullscreen;
+
+  const toDecoratedGraph = useCallback((g: Graph) => {
+    const rawNodes: MindMapFlowNode[] = g.nodes.map((n) => ({
+      id: String(n.id),
+      type: "mindmap",
+      position: { x: n.positionX, y: n.positionY },
+      data: { label: n.label, dbId: n.id },
+    }));
+    const rawEdges: Edge[] = g.edges.map((e) => ({
+      id: String(e.id),
+      source: String(e.sourceNodeId),
+      target: String(e.targetNodeId),
+      label: e.label,
+    }));
+    return decorateFlowGraph(rawNodes, rawEdges);
+  }, []);
+
+  const apply = useCallback(
+    (g: Graph, refit = false) => {
+      const styled = toDecoratedGraph(g);
+      setGraph(g);
+      setNodes(styled.nodes);
+      setEdges(styled.edges);
+      setDirty(false);
+      setSelected("");
+      setSelectedEdge("");
+      setConflict(false);
+      if (refit) {
+        setFitToken((t) => t + 1);
+      }
+    },
+    [toDecoratedGraph, setNodes, setEdges],
+  );
+
   useEffect(() => {
     let active = true;
     apiClient
       .get<Graph>(`/mindmaps/${id}`)
       .then(({ data: g }) => {
         if (!active) return;
+        const styled = toDecoratedGraph(g);
         setGraph(g);
-        setNodes(
-          g.nodes.map((n) => ({
-            id: String(n.id),
-            position: { x: n.positionX, y: n.positionY },
-            data: { label: n.label, dbId: n.id },
-          })),
-        );
-        setEdges(
-          g.edges.map((e) => ({
-            id: String(e.id),
-            source: String(e.sourceNodeId),
-            target: String(e.targetNodeId),
-            label: e.label,
-          })),
-        );
+        setNodes(styled.nodes);
+        setEdges(styled.edges);
+        setFitToken((t) => t + 1);
       })
       .catch((e) => {
         if (active) setError(apiError(e));
@@ -103,7 +271,27 @@ function Editor({ id }: { id: string }) {
     return () => {
       active = false;
     };
-  }, [id, setNodes, setEdges]);
+  }, [id, toDecoratedGraph, setNodes, setEdges]);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsNativeFullscreen(Boolean(document.fullscreenElement));
+      setFitToken((t) => t + 1);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && isCssFullscreen) {
+        setIsCssFullscreen(false);
+        setFitToken((t) => t + 1);
+      }
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isCssFullscreen]);
+
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => {
@@ -113,20 +301,24 @@ function Editor({ id }: { id: string }) {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+
   function change() {
     setDirty(true);
     setNotice("");
   }
+
   function connect(c: Connection) {
     if (
       c.source === c.target ||
       edges.some((e) => e.source === c.source && e.target === c.target) ||
       edges.length >= 500
-    )
+    ) {
       return;
-    setEdges((es) => [...es, { ...c, id: crypto.randomUUID(), label: "" }]);
+    }
+    setEdges((es) => decorateFlowGraph(nodes, [...es, { ...c, id: crypto.randomUUID(), label: "" }]).edges);
     change();
   }
+
   async function save() {
     if (!graph || busy) return;
     if (nodes.some((n) => !n.data.label.trim())) {
@@ -152,14 +344,16 @@ function Editor({ id }: { id: string }) {
         })),
       });
       const previousNode = nodes.find((n) => n.id === selected);
-      const savedNode = previousNode && data.nodes.find((n) =>
-        previousNode.data.dbId != null
-          ? n.id === previousNode.data.dbId
-          : n.label === previousNode.data.label.trim() &&
-            n.positionX === previousNode.position.x &&
-            n.positionY === previousNode.position.y
-      );
-      apply(data);
+      const savedNode =
+        previousNode &&
+        data.nodes.find((n) =>
+          previousNode.data.dbId != null
+            ? n.id === previousNode.data.dbId
+            : n.label === previousNode.data.label.trim() &&
+              n.positionX === previousNode.position.x &&
+              n.positionY === previousNode.position.y,
+        );
+      apply(data, false);
       if (savedNode) setSelected(String(savedNode.id));
       setNotice("Graph saved successfully.");
     } catch (e) {
@@ -168,16 +362,19 @@ function Editor({ id }: { id: string }) {
         setError(
           "Version conflict. Your changes are preserved. Reload the latest graph to continue.",
         );
-      } else setError(apiError(e));
+      } else {
+        setError(apiError(e));
+      }
     } finally {
       setBusy(false);
     }
   }
+
   async function reload() {
     if (dirty && !window.confirm("Discard unsaved changes?")) return;
     setBusy(true);
     try {
-      apply((await apiClient.get<Graph>(`/mindmaps/${id}`)).data);
+      apply((await apiClient.get<Graph>(`/mindmaps/${id}`)).data, true);
       setError("");
     } catch (e) {
       setError(apiError(e));
@@ -185,78 +382,113 @@ function Editor({ id }: { id: string }) {
       setBusy(false);
     }
   }
-  function exportImage() {
-    const canvas = document.createElement("canvas");
-    const minX = Math.min(0, ...nodes.map((n) => n.position.x)) - 40,
-      minY = Math.min(0, ...nodes.map((n) => n.position.y)) - 40;
-    const w = Math.max(320, ...nodes.map((n) => n.position.x - minX + 200)),
-      h = Math.max(200, ...nodes.map((n) => n.position.y - minY + 100));
-    const scale = Math.min(1, 4096 / w, 4096 / h);
-    canvas.width = Math.ceil(w * scale);
-    canvas.height = Math.ceil(h * scale);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.scale(scale, scale);
-    ctx.fillStyle = "#f8fafc";
-    ctx.fillRect(0, 0, w, h);
-    ctx.translate(-minX, -minY);
-    ctx.strokeStyle = "#64748b";
-    ctx.font = "12px sans-serif";
-    for (const e of edges) {
-      const a = nodes.find((n) => n.id === e.source),
-        b = nodes.find((n) => n.id === e.target);
-      if (!a || !b) continue;
-      ctx.beginPath();
-      ctx.moveTo(a.position.x + 80, a.position.y + 25);
-      ctx.lineTo(b.position.x + 80, b.position.y + 25);
-      ctx.stroke();
-      ctx.fillStyle = "#334155";
-      ctx.fillText(
-        String(e.label ?? ""),
-        (a.position.x + b.position.x) / 2 + 80,
-        (a.position.y + b.position.y) / 2 + 20,
-        160,
-      );
-    }
-    for (const n of nodes) {
-      ctx.fillStyle = "#ede9fe";
-      ctx.fillRect(n.position.x, n.position.y, 160, 50);
-      ctx.fillStyle = "#312e81";
-      ctx.fillText(n.data.label, n.position.x + 8, n.position.y + 29, 144);
-    }
-    const a = document.createElement("a");
-    a.download = `mindmap-${id}.png`;
-    a.href = canvas.toDataURL("image/png");
-    a.click();
+
+  function handleAutoLayout() {
+    if (busy || !nodes.length) return;
+    const laidOut = computeClientMindMapLayout(nodes, edges);
+    const styled = decorateFlowGraph(laidOut, edges);
+    setNodes(styled.nodes);
+    setEdges(styled.edges);
+    setFitToken((t) => t + 1);
+    change();
   }
-  const node = nodes.find((n) => n.id === selected),
-    edge = edges.find((e) => e.id === selectedEdge);
+
+  function handleFitView() {
+    const compact = window.innerWidth < 640;
+    void fitView({
+      padding: compact ? 0.12 : 0.18,
+      duration: 250,
+      maxZoom: 1.25,
+    });
+  }
+
+  function toggleFullscreen() {
+    if (isFullscreen) {
+      if (document.fullscreenElement) {
+        void document
+          .exitFullscreen()
+          .catch(() => {})
+          .finally(() => {
+            setIsNativeFullscreen(false);
+            setFitToken((t) => t + 1);
+          });
+      }
+      setIsCssFullscreen(false);
+      setFitToken((t) => t + 1);
+      return;
+    }
+
+    const request = panel.current?.requestFullscreen?.();
+    if (request) {
+      void request.catch(() => {
+        setIsCssFullscreen(true);
+        setFitToken((t) => t + 1);
+      });
+    } else {
+      setIsCssFullscreen(true);
+      setFitToken((t) => t + 1);
+    }
+  }
+
+  function handleExportImage() {
+    const isDark = document.documentElement.classList.contains("dark");
+    exportMindMapPng(nodes, edges, id, isDark);
+  }
+
+  const node = nodes.find((n) => n.id === selected);
+  const edge = edges.find((e) => e.id === selectedEdge);
+
   return (
     <main className="min-w-0 space-y-4">
-      <Link
-        to="/mindmaps"
-        onClick={(e) => {
-          if (dirty && !window.confirm("Discard unsaved changes?"))
-            e.preventDefault();
-        }}
-      >
-        ← Mind Maps
-      </Link>
-      <h1 className="text-2xl font-bold break-words">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link
+          to="/mindmaps"
+          className="inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
+          onClick={(e) => {
+            if (dirty && !window.confirm("Discard unsaved changes?")) {
+              e.preventDefault();
+            }
+          }}
+        >
+          ← Mind Maps
+        </Link>
+        {graph && (
+          <span className="text-xs font-medium text-muted-foreground sm:text-sm">
+            {dirty ? "Unsaved changes" : "Saved"} · Version {graph.version}
+          </span>
+        )}
+      </div>
+
+      <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">
         {graph?.title ?? "Mind Map Editor"}
       </h1>
+
       {error && (
-        <p role="alert" className="text-destructive">
+        <p
+          role="alert"
+          className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+        >
           {error}
         </p>
       )}
-      {notice && <p role="status">{notice}</p>}
+      {notice && (
+        <p
+          role="status"
+          className="rounded-xl border border-brand/25 bg-brand/10 px-4 py-3 text-sm font-medium text-brand"
+        >
+          {notice}
+        </p>
+      )}
+
       {!graph ? (
-        <p>{error ? "Unable to load graph." : "Loading graph…"}</p>
+        <p className="text-sm text-muted-foreground">
+          {error ? "Unable to load graph." : "Loading graph…"}
+        </p>
       ) : (
         <>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
+              size="sm"
               disabled={busy || nodes.length >= 200}
               onClick={() => {
                 const bounds = panel.current?.getBoundingClientRect();
@@ -266,59 +498,114 @@ function Editor({ id }: { id: string }) {
                   y: bounds.top + bounds.height / 2,
                 });
                 const key = crypto.randomUUID();
-                setNodes((ns) => [
-                  ...ns,
+                const updatedNodes: MindMapFlowNode[] = [
+                  ...nodes,
                   {
                     id: key,
+                    type: "mindmap",
                     position,
-                    data: { label: "New node" },
+                    data: {
+                      label: "New node",
+                      depth: 1,
+                      accent: "#6366f1",
+                      isRoot: false,
+                    },
                   },
-                ]);
+                ];
+                setNodes(updatedNodes);
                 setSelected(key);
                 setSelectedEdge("");
                 change();
               }}
             >
+              <Plus className="size-4" />
               Add node
             </Button>
             <Button
+              size="sm"
               disabled={busy || !dirty || conflict}
               onClick={() => void save()}
             >
+              <Save className="size-4" />
               Save graph
             </Button>
             <Button
+              size="sm"
               variant="outline"
               disabled={busy}
               onClick={() => void reload()}
             >
+              <RotateCcw className="size-4" />
               Reload graph
             </Button>
-            <Button variant="outline" onClick={exportImage}>
-              Export PNG
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy || nodes.length === 0}
+              onClick={handleAutoLayout}
+            >
+              <LayoutGrid className="size-4" />
+              Auto-layout
             </Button>
             <Button
+              size="sm"
               variant="outline"
-              onClick={() => {
-                const action = document.fullscreenElement
-                  ? document.exitFullscreen()
-                  : panel.current?.requestFullscreen();
-                void action?.catch(() => setError("Fullscreen unavailable."));
-              }}
+              onClick={handleFitView}
             >
-              Fullscreen
+              <Scan className="size-4" />
+              Fit view
             </Button>
-            <span className="text-sm self-center">
-              {dirty ? "Unsaved changes" : "Saved"} · Version {graph.version}
-            </span>
+            <Button size="sm" variant="outline" onClick={handleExportImage}>
+              <Download className="size-4" />
+              Export PNG
+            </Button>
+            <Button size="sm" variant="outline" onClick={toggleFullscreen}>
+              {isFullscreen ? (
+                <Minimize2 className="size-4" />
+              ) : (
+                <Maximize2 className="size-4" />
+              )}
+              {isFullscreen ? "Fullscreen active" : "Fullscreen"}
+            </Button>
           </div>
+
           <div
             ref={panel}
-            className="relative h-[55vh] min-h-[320px] rounded-xl border bg-card overflow-hidden"
+            data-testid="mindmap-canvas-container"
+            className={cn(
+              "relative touch-none overflow-hidden bg-card shadow-sm",
+              isCssFullscreen
+                ? "fixed inset-0 z-50 h-[100dvh] w-screen rounded-none border-0"
+                : "h-[62dvh] min-h-[380px] w-full rounded-2xl border border-border sm:h-[64vh] lg:h-[68vh]",
+            )}
           >
+            {isFullscreen && (
+              <div className="absolute right-3 top-3 z-50 flex gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="shadow-md"
+                  onClick={handleFitView}
+                >
+                  <Scan className="size-4" />
+                  Fit view
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="shadow-md"
+                  onClick={toggleFullscreen}
+                >
+                  <Minimize2 className="size-4" />
+                  Exit fullscreen
+                </Button>
+              </div>
+            )}
+
             <ReactFlow
               nodes={nodes}
               edges={edges}
+              nodeTypes={nodeTypes}
               onNodesChange={onNodesChange}
               onNodeDragStop={() => change()}
               onEdgesChange={onEdgesChange}
@@ -331,24 +618,48 @@ function Editor({ id }: { id: string }) {
                 setSelectedEdge(e.id);
                 setSelected("");
               }}
+              onPaneClick={() => {
+                setSelected("");
+                setSelectedEdge("");
+              }}
               nodesDraggable={!busy}
               nodesConnectable={!busy}
               deleteKeyCode={null}
               fitView
-              minZoom={0.05}
-              fitViewOptions={{ padding: 0.2 }}
+              minZoom={0.15}
+              maxZoom={2.5}
+              zoomOnPinch
+              panOnDrag
+              preventScrolling
+              fitViewOptions={{ padding: 0.16, maxZoom: 1.25 }}
             >
-              <Background />
-              <Controls />
-              <MiniMap pannable zoomable />
+              <ViewportAutoFitter fitToken={fitToken} containerRef={panel} />
+              <Background
+                variant={BackgroundVariant.Dots}
+                gap={22}
+                size={1.2}
+              />
+              <Controls
+                showInteractive={false}
+                className="!rounded-xl !border !border-border !shadow-sm"
+              />
+              <MiniMap
+                pannable
+                zoomable
+                nodeColor={(n) =>
+                  String((n.data as MindMapFlowNode["data"])?.accent ?? "#7c3aed")
+                }
+                className="!hidden !rounded-xl !border !border-border !shadow-sm md:!block"
+              />
             </ReactFlow>
           </div>
+
           {node && (
-            <section className="flex flex-wrap items-end gap-3">
-              <label className="flex flex-col gap-1">
+            <section className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-4">
+              <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-medium">
                 Node label
                 <input
-                  className="border rounded p-2 bg-background"
+                  className="w-full min-w-[200px] rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   value={node.data.label}
                   maxLength={500}
                   disabled={busy}
@@ -369,12 +680,13 @@ function Editor({ id }: { id: string }) {
                 variant="destructive"
                 disabled={busy}
                 onClick={() => {
-                  setNodes((ns) => ns.filter((n) => n.id !== selected));
-                  setEdges((es) =>
-                    es.filter(
-                      (e) => e.source !== selected && e.target !== selected,
-                    ),
+                  const nextNodes = nodes.filter((n) => n.id !== selected);
+                  const nextEdges = edges.filter(
+                    (e) => e.source !== selected && e.target !== selected,
                   );
+                  const styled = decorateFlowGraph(nextNodes, nextEdges);
+                  setNodes(styled.nodes);
+                  setEdges(styled.edges);
                   setSelected("");
                   change();
                 }}
@@ -383,6 +695,7 @@ function Editor({ id }: { id: string }) {
               </Button>
             </section>
           )}
+
           {node && (
             <NodeLearningPanel
               key={`${id}:${node.id}:${dirty}`}
@@ -392,12 +705,13 @@ function Editor({ id }: { id: string }) {
               dirty={dirty}
             />
           )}
+
           {edge && (
-            <section className="flex flex-wrap gap-3">
-              <label>
+            <section className="flex flex-wrap items-end gap-3 rounded-2xl border border-border bg-card p-4">
+              <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm font-medium">
                 Edge label
                 <input
-                  className="border rounded p-2 bg-background"
+                  className="w-full min-w-[200px] rounded-xl border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   value={String(edge.label ?? "")}
                   maxLength={200}
                   disabled={busy}

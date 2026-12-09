@@ -180,3 +180,42 @@ test("AUTH-016 Light and dark theme rendering", async ({ page }) => {
     ).toBeVisible();
   }
 });
+
+test("AUTH-017 Cold-start login wait shows status, supports cancel and retry", async ({
+  page,
+}) => {
+  let attempt = 0;
+  await page.route("**/api/auth/login", async (route) => {
+    attempt++;
+    if (attempt === 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5500));
+      await route.abort();
+      return;
+    }
+    await route.fulfill({
+      status: 401,
+      json: { message: "Invalid email or password" },
+    });
+  });
+
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill("slow@example.com");
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+
+  await expect(page.getByRole("button", { name: /Signing in/ })).toBeDisabled();
+  await expect(
+    page.getByText(/Server is waking up/, { exact: false }),
+  ).toBeVisible({ timeout: 7000 });
+
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("alert")).toContainText("Sign-in cancelled");
+  const signInBtn = page.getByRole("button", { name: "Sign in", exact: true });
+  await expect(signInBtn).toBeEnabled();
+
+  await signInBtn.click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Invalid email or password",
+  );
+  await expect(signInBtn).toBeEnabled();
+});

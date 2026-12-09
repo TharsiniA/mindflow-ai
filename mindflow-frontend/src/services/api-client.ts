@@ -27,11 +27,31 @@ apiClient.interceptors.response.use(
   },
 );
 export function apiError(error: unknown): string {
+  if (axios.isCancel(error)) {
+    return "Request cancelled. You can try again whenever you are ready.";
+  }
   if (axios.isAxiosError<{ message?: string }>(error)) {
-    if (!error.response)
+    if (error.code === "ERR_CANCELED") {
+      return "Request cancelled. You can try again whenever you are ready.";
+    }
+    if (
+      error.code === "ECONNABORTED" ||
+      error.message.toLowerCase().includes("timeout")
+    ) {
+      return "The request timed out while waiting for the server. If the server is waking up, please try again.";
+    }
+    if (!error.response) {
       return "Unable to reach the server. Check your connection and try again.";
-    if (error.response.status >= 500)
+    }
+    if ([502, 503, 504].includes(error.response.status)) {
+      return (
+        error.response.data?.message ||
+        "The service is temporarily unavailable. Please try again."
+      );
+    }
+    if (error.response.status >= 500) {
       return "The server encountered an error. Please try again.";
+    }
     return error.response.data?.message || "Request failed. Please try again.";
   }
   return "Something went wrong. Please try again.";

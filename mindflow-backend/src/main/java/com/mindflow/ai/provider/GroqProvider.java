@@ -106,47 +106,69 @@ public class GroqProvider implements AiProvider {
                         Map.of("role", "user", "content", prompt)
                 )
         );
-        try {
-            logger.info("Using Groq plain Markdown study note generation");
-            JsonNode response = restClient.post()
-                    .uri(config.baseUrl() + "/chat/completions")
-                    .headers(headers -> headers.setBearerAuth(config.apiKey()))
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(requestBody)
-                    .retrieve()
-                    .body(JsonNode.class);
-            if (response == null) {
-                throw new AiGenerationException("Empty response from Groq");
+
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            try {
+                logger.info("Using Groq plain Markdown study note generation (attempt {}/{})", attempt, MAX_ATTEMPTS);
+                JsonNode response = restClient.post()
+                        .uri(config.baseUrl() + "/chat/completions")
+                        .headers(headers -> headers.setBearerAuth(config.apiKey()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(requestBody)
+                        .retrieve()
+                        .body(JsonNode.class);
+                if (response == null) {
+                    throw new AiGenerationException("Empty response from Groq");
+                }
+                JsonNode choice = response.path("choices").path(0);
+                if (!"stop".equals(choice.path("finish_reason").asText(""))) {
+                    throw new AiGenerationException("Groq generation did not complete");
+                }
+                String markdown = choice.path("message").path("content").asText("").strip();
+                if (markdown.isBlank() || markdown.length() > 50000
+                        || markdown.startsWith("{") || markdown.startsWith("```")) {
+                    if (attempt < MAX_ATTEMPTS) {
+                        logger.warn("Groq returned invalid Markdown on attempt {}, retrying", attempt);
+                        continue;
+                    }
+                    throw new AiGenerationException("Invalid study note Markdown");
+                }
+                int newline = markdown.indexOf('\n');
+                String title = "Study Notes";
+                String content = markdown;
+                if (newline > 0 && markdown.startsWith("# ")) {
+                    title = markdown.substring(2, newline).strip();
+                    content = markdown.substring(newline + 1).strip();
+                }
+                if (title.isBlank() || title.length() > 200 || content.isBlank()) {
+                    if (attempt < MAX_ATTEMPTS) {
+                        logger.warn("Groq returned invalid Markdown structure on attempt {}, retrying", attempt);
+                        continue;
+                    }
+                    throw new AiGenerationException("Invalid study note title or content");
+                }
+                // Serialize locally to preserve the existing service contract.
+                return objectMapper.writeValueAsString(Map.of("title", title, "content", content));
+            } catch (RestClientResponseException exception) {
+                int status = exception.getStatusCode().value();
+                String code = extractErrorCode(exception.getResponseBodyAsString());
+                logger.warn("Groq Markdown error: status={}, code={}, attempt={}/{}", status, code, attempt, MAX_ATTEMPTS);
+                if (status >= 500 && status < 600 && attempt < MAX_ATTEMPTS) {
+                    continue;
+                }
+                if (status == 429) {
+                    throw new AiGenerationException("Groq provider rate limit reached");
+                }
+                throw new AiGenerationException("Groq API request failed (HTTP " + status + ", code: " + code + ")");
+            } catch (RestClientException exception) {
+                logger.error("Groq Markdown communication error: {}", exception.getClass().getSimpleName());
+                if (attempt < MAX_ATTEMPTS) {
+                    continue;
+                }
+                throw new AiGenerationException("Groq API communication failed");
             }
-            JsonNode choice = response.path("choices").path(0);
-            if (!"stop".equals(choice.path("finish_reason").asText(""))) {
-                throw new AiGenerationException("Groq generation did not complete");
-            }
-            String markdown = choice.path("message").path("content").asText("").strip();
-            if (markdown.isBlank() || markdown.length() > 50000
-                    || markdown.startsWith("{") || markdown.startsWith("```")) {
-                throw new AiGenerationException("Invalid study note Markdown");
-            }
-            int newline = markdown.indexOf('\n');
-            String title = "Study Notes";
-            String content = markdown;
-            if (newline > 0 && markdown.startsWith("# ")) {
-                title = markdown.substring(2, newline).strip();
-                content = markdown.substring(newline + 1).strip();
-            }
-            if (title.isBlank() || title.length() > 200 || content.isBlank()) {
-                throw new AiGenerationException("Invalid study note title or content");
-            }
-            // Serialize locally to preserve the existing service contract.
-            return objectMapper.writeValueAsString(Map.of("title", title, "content", content));
-        } catch (RestClientResponseException exception) {
-            int status = exception.getStatusCode().value();
-            String code = extractErrorCode(exception.getResponseBodyAsString());
-            logger.warn("Groq Markdown error: status={}, code={}", status, code);
-            throw new AiGenerationException("Groq API request failed (HTTP " + status + ", code: " + code + ")");
-        } catch (RestClientException exception) {
-            throw new AiGenerationException("Groq API communication failed");
         }
+        throw new AiGenerationException("Groq Markdown generation failed after retry");
     }
 
     // Shared generation logic
@@ -319,15 +341,24 @@ public class GroqProvider implements AiProvider {
                 maxAttempts
         );
 
-                if (statusCode == 400 &&
-                        "json_validate_failed".equals(errorCode) &&
+                if (((statusCode == 400 &&
+                        "json_validate_failed".equals(errorCode)) ||
+                        (statusCode >= 500 && statusCode < 600)) &&
                         attempt < maxAttempts) {
 
                     logger.warn(
-                            "Retrying Groq generation due to invalid JSON"
+                            "Retrying Groq generation after status={} code={}",
+                            statusCode,
+                            errorCode
                     );
 
                     continue;
+                }
+
+                if (statusCode == 429) {
+                    throw new AiGenerationException(
+                            "Groq provider rate limit reached"
+                    );
                 }
 
                 throw new AiGenerationException(

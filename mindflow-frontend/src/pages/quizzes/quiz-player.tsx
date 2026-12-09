@@ -220,12 +220,24 @@ function Player({ id }: { id: string }) {
           {result.answers.map((answer) => (
             <article
               key={answer.questionId}
-              className="space-y-2 rounded-lg border p-4"
+              className={`space-y-2 rounded-xl border p-4 ${
+                answer.correct
+                  ? "border-emerald-500/30 bg-emerald-500/5"
+                  : "border-destructive/30 bg-destructive/5"
+              }`}
             >
               <p className="font-semibold">{answer.questionText}</p>
-              <p>{answer.correct ? "Correct" : "Incorrect"}</p>
-              <p>Your answer: {answer.selectedOptionText}</p>
-              <p>Correct answer: {answer.correctOptionText}</p>
+              <p
+                className={`text-sm font-semibold ${
+                  answer.correct
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-destructive"
+                }`}
+              >
+                {answer.correct ? "Correct" : "Incorrect"}
+              </p>
+              <p className="text-sm">Your answer: {answer.selectedOptionText}</p>
+              <p className="text-sm font-medium">Correct answer: {answer.correctOptionText}</p>
             </article>
           ))}
         </section>

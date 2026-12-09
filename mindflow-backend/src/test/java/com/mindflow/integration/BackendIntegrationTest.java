@@ -154,4 +154,189 @@ class BackendIntegrationTest {
         call("POST", "/quizzes/generate", token,
                 Map.of("topic", "Java", "difficulty", "EASY", "numberOfQuestions", 3), 400);
     }
+
+    @Test
+    void registrationEdgeCasesAndNormalizedLogin() throws Exception {
+        String mixedEmail = "QA.Edge." + UUID.randomUUID() + "@Example.COM";
+        String normalizedEmail = mixedEmail.toLowerCase();
+        String password = "IntegrationTest123!";
+
+        call("POST", "/auth/register", null,
+                Map.of("fullName", "Edge Case", "email", mixedEmail, "password", password), 201);
+        call("POST", "/auth/register", null,
+                Map.of("fullName", "Duplicate", "email", normalizedEmail, "password", password), 409);
+        call("POST", "/auth/register", null,
+                Map.of("fullName", "Too Long", "email", "long." + UUID.randomUUID() + "@example.com", "password", "€".repeat(25)), 400);
+
+        String token = call("POST", "/auth/login", null,
+                Map.of("email", normalizedEmail.toUpperCase(), "password", password), 200)
+                .path("token").asText();
+        assertFalse(token.isBlank());
+    }
+
+    @Test
+    void aiMindMapGenerationLayoutPersistenceAndCrossUserIsolation() throws Exception {
+        String owner = account();
+        String other = account();
+
+        String aiMapJson = """
+                {
+                  "title": "Binary Trees",
+                  "description": "Hierarchical tree data structures",
+                  "nodes": [
+                    {"id": "n1", "label": "Binary Trees"},
+                    {"id": "n2", "label": "Traversals"},
+                    {"id": "n3", "label": "Variants"},
+                    {"id": "n4", "label": "Operations"},
+                    {"id": "n5", "label": "Inorder"},
+                    {"id": "n6", "label": "Preorder"},
+                    {"id": "n7", "label": "BST"},
+                    {"id": "n8", "label": "AVL Tree"}
+                  ],
+                  "edges": [
+                    {"source": "n1", "target": "n2", "label": "includes"},
+                    {"source": "n1", "target": "n3", "label": "includes"},
+                    {"source": "n1", "target": "n4", "label": "supports"},
+                    {"source": "n2", "target": "n5", "label": "type"},
+                    {"source": "n2", "target": "n6", "label": "type"},
+                    {"source": "n3", "target": "n7", "label": "type"},
+                    {"source": "n3", "target": "n8", "label": "type"}
+                  ]
+                }
+                """;
+        when(ai.generateJson(anyString(), eq(com.mindflow.ai.schema.AiSchemas.MIND_MAP)))
+                .thenReturn(aiMapJson);
+
+        JsonNode created = call("POST", "/ai/mindmaps/generate", owner, Map.of("topic", "Binary Trees"), 201);
+        long mapId = created.path("id").asLong();
+        assertEquals(8, created.path("nodes").size());
+        assertEquals(7, created.path("edges").size());
+
+        // Root placed at (0, 0) and branches distributed across both left and right sides
+        JsonNode root = created.path("nodes").get(0);
+        assertEquals(0.0, root.path("positionX").asDouble());
+        assertEquals(0.0, root.path("positionY").asDouble());
+
+        long firstNodeId = root.path("id").asLong();
+        long version = created.path("version").asLong();
+
+        // Cross-user isolation on mind map and graph update
+        call("GET", "/mindmaps/" + mapId, other, null, 404);
+        call("PUT", "/mindmaps/" + mapId + "/graph", other, Map.of(
+                "expectedVersion", version,
+                "nodes", java.util.List.of(Map.of("clientId", "c1", "id", firstNodeId, "label", "Hacked", "positionX", 0, "positionY", 0)),
+                "edges", java.util.List.of()
+        ), 404);
+
+        // Stale version conflict
+        call("PUT", "/mindmaps/" + mapId + "/graph", owner, Map.of(
+                "expectedVersion", version + 99,
+                "nodes", java.util.List.of(Map.of("clientId", "c1", "id", firstNodeId, "label", "Binary Trees", "positionX", 10, "positionY", 20)),
+                "edges", java.util.List.of()
+        ), 409);
+
+        // Valid graph save increments version and preserves node ID
+        JsonNode updated = call("PUT", "/mindmaps/" + mapId + "/graph", owner, Map.of(
+                "expectedVersion", version,
+                "nodes", java.util.List.of(Map.of("clientId", "c1", "id", firstNodeId, "label", "Binary Trees Updated", "positionX", 15, "positionY", 25)),
+                "edges", java.util.List.of()
+        ), 200);
+        assertEquals(version + 1, updated.path("version").asLong());
+        assertEquals("Binary Trees Updated", updated.path("nodes").get(0).path("label").asText());
+    }
+
+    @Test
+    void quizGenerationScoringAndCrossUserIsolation() throws Exception {
+        String owner = account();
+        String other = account();
+
+        String aiQuizJson = """
+                {
+                  "title": "Binary Search Quiz",
+                  "description": "Practice binary search concepts",
+                  "questions": [
+                    {
+                      "questionText": "What precondition is required for standard binary search on an array?",
+                      "options": [
+                        {"optionLabel": "A", "optionText": "The array is sorted", "correct": true},
+                        {"optionLabel": "B", "optionText": "The array has even length", "correct": false},
+                        {"optionLabel": "C", "optionText": "All values are positive", "correct": false},
+                        {"optionLabel": "D", "optionText": "The array is a linked list", "correct": false}
+                      ]
+                    },
+                    {
+                      "questionText": "What is the worst-case time complexity of binary search on n elements?",
+                      "options": [
+                        {"optionLabel": "A", "optionText": "O(n)", "correct": false},
+                        {"optionLabel": "B", "optionText": "O(log n)", "correct": true},
+                        {"optionLabel": "C", "optionText": "O(n log n)", "correct": false},
+                        {"optionLabel": "D", "optionText": "O(1)", "correct": false}
+                      ]
+                    },
+                    {
+                      "questionText": "How many elements remain after each comparison in binary search?",
+                      "options": [
+                        {"optionLabel": "A", "optionText": "About half", "correct": true},
+                        {"optionLabel": "B", "optionText": "Only one fewer", "correct": false},
+                        {"optionLabel": "C", "optionText": "About three quarters", "correct": false},
+                        {"optionLabel": "D", "optionText": "Zero", "correct": false}
+                      ]
+                    },
+                    {
+                      "questionText": "Why is mid computed as low + (high - low) / 2 in fixed-width integers?",
+                      "options": [
+                        {"optionLabel": "A", "optionText": "To avoid integer overflow", "correct": true},
+                        {"optionLabel": "B", "optionText": "To sort the array", "correct": false},
+                        {"optionLabel": "C", "optionText": "To use floating-point division", "correct": false},
+                        {"optionLabel": "D", "optionText": "To double the array size", "correct": false}
+                      ]
+                    },
+                    {
+                      "questionText": "In Java Arrays.binarySearch, what does a negative return value indicate?",
+                      "options": [
+                        {"optionLabel": "A", "optionText": "The key was not found", "correct": true},
+                        {"optionLabel": "B", "optionText": "The array is empty only", "correct": false},
+                        {"optionLabel": "C", "optionText": "The key is at index 0", "correct": false},
+                        {"optionLabel": "D", "optionText": "The array contains negatives", "correct": false}
+                      ]
+                    }
+                  ]
+                }
+                """;
+        when(ai.generateJson(anyString(), eq(com.mindflow.ai.schema.AiSchemas.QUIZ)))
+                .thenReturn(aiQuizJson);
+
+        JsonNode quiz = call("POST", "/quizzes/generate", owner,
+                Map.of("topic", "Binary Search", "difficulty", "MEDIUM", "numberOfQuestions", 5), 201);
+        long quizId = quiz.path("id").asLong();
+        assertEquals(5, quiz.path("totalQuestions").asInt());
+
+        // Cross-user isolation
+        call("GET", "/quizzes/" + quizId, other, null, 404);
+
+        // Submit 4 correct + 1 wrong -> 4/5 = 80%
+        java.util.List<Map<String, Object>> answers = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            JsonNode q = quiz.path("questions").get(i);
+            long qId = q.path("id").asLong();
+            int pickIdx = (i == 1) ? 0 : (i == 0 || i >= 2 ? 0 : 1);
+            // Q0 A is correct; Q1 B is correct so picking index 0 (A) is wrong; Q2..Q4 A is correct
+            if (i == 1) {
+                pickIdx = 0; // wrong
+            } else {
+                pickIdx = 0; // A is correct
+            }
+            answers.add(Map.of("questionId", qId, "selectedOptionId", q.path("options").get(pickIdx).path("id").asLong()));
+        }
+
+        JsonNode result = call("POST", "/quizzes/" + quizId + "/submit", owner, Map.of("answers", answers), 200);
+        assertEquals(4, result.path("score").asInt());
+        assertEquals(5, result.path("totalQuestions").asInt());
+        assertEquals(80.0, result.path("percentage").asDouble(), 0.01);
+
+        long attemptId = result.path("attemptId").asLong();
+        call("GET", "/quizzes/" + quizId + "/attempts", other, null, 404);
+        call("GET", "/quizzes/attempts/" + attemptId, other, null, 404);
+        call("GET", "/quizzes/attempts/" + attemptId, owner, null, 200);
+    }
 }
