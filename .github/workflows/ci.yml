@@ -25,7 +25,7 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Run backend regression tests
-        run: bash mvnw -B '-Dtest=BackendIntegrationTest,AiMindMapValidatorTest,StudyNoteServiceTest,ProgressServiceTest,QuizGenerationValidatorTest,QuizServiceTest' test
+        run: bash mvnw -B '-Dtest=AiRequestLimiterTest,BackendIntegrationTest,AiMindMapValidatorTest,StudyNoteServiceTest,ProgressServiceTest,QuizGenerationValidatorTest,QuizServiceTest' test
       - name: Upload backend test results
         if: always()
         uses: actions/upload-artifact@v6
