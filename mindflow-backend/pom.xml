@@ -107,6 +107,13 @@
             <artifactId>jackson-databind</artifactId>
         </dependency>
 
+        <!-- Isolated PostgreSQL integration tests -->
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+
     </dependencies>
 
     <build>
