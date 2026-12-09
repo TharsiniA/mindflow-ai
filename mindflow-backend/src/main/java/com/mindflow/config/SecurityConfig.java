@@ -155,20 +155,25 @@ public class SecurityConfig {
                 )
             )
 
-            .authorizeHttpRequests(auth -> auth
+        .authorizeHttpRequests(auth -> auth
 
-                .dispatcherTypeMatchers(
-                    DispatcherType.ERROR
-                ).permitAll()
+            .dispatcherTypeMatchers(
+                DispatcherType.ERROR
+            ).permitAll()
 
-                .requestMatchers(
-                    "/api/health",
-                    "/api/auth/register",
-                    "/api/auth/login"
-                ).permitAll()
+            .requestMatchers(
+                "/api/health",
+                "/api/auth/register",
+                "/api/auth/login",
+                "/actuator/health",
+                "/swagger-ui.html",
+                "/swagger-ui/**",
+                "/v3/api-docs",
+                "/v3/api-docs/**"
+            ).permitAll()
 
-                .anyRequest().authenticated()
-            )
+            .anyRequest().authenticated()
+        )
 
             .exceptionHandling(exception -> exception
 
