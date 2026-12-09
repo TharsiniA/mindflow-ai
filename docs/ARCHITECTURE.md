@@ -54,12 +54,12 @@ flowchart TD
 
 1. The user submits a learning topic.
 2. The frontend sends an authenticated API request.
-3. The backend validates the request and applies rate limiting.
-4. The AI service constructs a structured prompt.
-5. Groq generates a JSON response.
-6. The backend validates the generated content.
+3. The backend validates the request and applies per-user rate limiting in production.
+4. The AI service constructs a structured prompt tailored to the output type.
+5. Groq generates structured JSON for mind maps and quizzes, and plain Markdown for study notes.
+6. The backend validates the generated content, normalizes note formatting, and applies a deterministic balanced bi-directional tree layout (`AiGraphLayoutService`) for mind maps.
 7. Valid learning resources are persisted in PostgreSQL.
-8. The frontend displays the generated content.
+8. The frontend renders interactive custom-styled React Flow graphs with auto-fit viewport behavior across desktop and mobile screens.
 
 ## Security and Reliability
 
