@@ -44,8 +44,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("mindflow-session-ended", ended);
     };
   }, [attempt]);
-  async function login(body: LoginRequest) {
-    const response = await authService.login(body);
+  async function login(body: LoginRequest, signal?: AbortSignal) {
+    const response = await authService.login(body, signal);
     tokenStorage.set(response.token);
     setUser(response.user);
     setError(null);

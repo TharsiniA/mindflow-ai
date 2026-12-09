@@ -4,7 +4,7 @@ export const AuthContext = createContext<{
   user: User | null;
   loading: boolean;
   error: string | null;
-  login: (body: LoginRequest) => Promise<void>;
+  login: (body: LoginRequest, signal?: AbortSignal) => Promise<void>;
   logout: () => void;
   retry: () => void;
 } | null>(null);
