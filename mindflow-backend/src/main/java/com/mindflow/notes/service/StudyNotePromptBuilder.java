@@ -10,14 +10,10 @@ public class StudyNotePromptBuilder {
 
             Generate concise study notes in simple English.
 
-            Return exactly one JSON object with two fields:
-            - "title": a non-empty string, at most 200 characters.
-            - "content": a non-empty string containing the study notes.
-
-            Do not return additional fields, arrays, or nested objects.
-            Keep Markdown inside the content string only.
-            Encode line breaks and quotation marks as valid JSON escapes.
-            Do not wrap the JSON object in Markdown code fences.
+            Return Markdown only, starting with a short title on its own line
+            prefixed by # and followed by a blank line.
+            Use actual line breaks, not literal backslash-n characters.
+            Do not return JSON or wrap the entire note in a code fence.
 
             Requirements:
             - Provide a short, meaningful title.

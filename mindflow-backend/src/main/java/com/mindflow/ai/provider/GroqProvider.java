@@ -65,6 +65,10 @@ public class GroqProvider implements AiProvider {
             String prompt,
             AiResponseSchema responseSchema) {
 
+        if ("study_note".equals(responseSchema.name())) {
+            return generateMarkdownNote(prompt);
+        }
+
         Map<String, Object> responseFormat = Map.of(
                 "type", "json_schema",
                 "json_schema", Map.of(
@@ -82,8 +86,67 @@ public class GroqProvider implements AiProvider {
         return executeGeneration(
                 prompt,
                 responseFormat,
-                "study_note".equals(responseSchema.name())
+                false
         );
+    }
+
+    // Study notes use plain Markdown, not model-generated JSON.
+    private String generateMarkdownNote(String prompt) {
+        AiProperties.ProviderConfig config = properties.groq();
+        if (config.apiKey() == null || config.apiKey().isBlank()) {
+            throw new AiGenerationException("Groq API key is not configured");
+        }
+
+        Map<String, Object> requestBody = Map.of(
+                "model", config.model(),
+                "temperature", 0,
+                "messages", List.of(
+                        Map.of("role", "system", "content",
+                                "Return only educational Markdown. Start with a short # title on its own line. Use real line breaks. Do not return JSON or wrap the whole note in a code fence."),
+                        Map.of("role", "user", "content", prompt)
+                )
+        );
+        try {
+            logger.info("Using Groq plain Markdown study note generation");
+            JsonNode response = restClient.post()
+                    .uri(config.baseUrl() + "/chat/completions")
+                    .headers(headers -> headers.setBearerAuth(config.apiKey()))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(requestBody)
+                    .retrieve()
+                    .body(JsonNode.class);
+            if (response == null) {
+                throw new AiGenerationException("Empty response from Groq");
+            }
+            JsonNode choice = response.path("choices").path(0);
+            if (!"stop".equals(choice.path("finish_reason").asText(""))) {
+                throw new AiGenerationException("Groq generation did not complete");
+            }
+            String markdown = choice.path("message").path("content").asText("").strip();
+            if (markdown.isBlank() || markdown.length() > 50000
+                    || markdown.startsWith("{") || markdown.startsWith("```")) {
+                throw new AiGenerationException("Invalid study note Markdown");
+            }
+            int newline = markdown.indexOf('\n');
+            String title = "Study Notes";
+            String content = markdown;
+            if (newline > 0 && markdown.startsWith("# ")) {
+                title = markdown.substring(2, newline).strip();
+                content = markdown.substring(newline + 1).strip();
+            }
+            if (title.isBlank() || title.length() > 200 || content.isBlank()) {
+                throw new AiGenerationException("Invalid study note title or content");
+            }
+            // Serialize locally to preserve the existing service contract.
+            return objectMapper.writeValueAsString(Map.of("title", title, "content", content));
+        } catch (RestClientResponseException exception) {
+            int status = exception.getStatusCode().value();
+            String code = extractErrorCode(exception.getResponseBodyAsString());
+            logger.warn("Groq Markdown error: status={}, code={}", status, code);
+            throw new AiGenerationException("Groq API request failed (HTTP " + status + ", code: " + code + ")");
+        } catch (RestClientException exception) {
+            throw new AiGenerationException("Groq API communication failed");
+        }
     }
 
     // Shared generation logic
