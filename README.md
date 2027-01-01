@@ -31,7 +31,7 @@ Create an account to explore the learning workspace. The free-tier backend may t
 | Module | Capabilities |
 | --- | --- |
 | Authentication | Registration, login, JWT-based authentication and protected routes |
-| Mind maps | AI-generated hierarchical concept graphs, deterministic balanced tree layout, custom category-colored nodes, interactive editing, auto-layout, responsive mobile fit-view/fullscreen and PNG export |
+| Mind maps | AI-generated hierarchical concept graphs, AI concept exploration with explanations and selective branch expansion, non-destructive collapse/expand, deterministic balanced tree layout, custom category-colored nodes, interactive editing, auto-layout, responsive mobile fit-view/fullscreen and PNG export |
 | Study notes | AI-generated plain Markdown notes from topics or saved mind map nodes; edit, search, copy and download notes |
 | Quizzes | Topic- and mind-map-based multiple-choice quizzes, difficulty selection, unambiguous prompt guidelines, server-side scoring and attempt history |
 | Progress | Learning statistics, quiz performance and recent activity |
@@ -44,7 +44,7 @@ Create an account to explore the learning workspace. The free-tier backend may t
 | Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui, React Flow, Axios, Recharts |
 | Backend | Java 21, Spring Boot, Spring Security, Spring Data JPA, Maven |
 | Database | PostgreSQL, Flyway |
-| AI | Groq API, structured JSON generation and application-side validation |
+| AI | Gemini Flash, optional Gemini Pro, Groq fallback, structured JSON generation and application-side validation |
 | Testing | JUnit, Mockito, Testcontainers, Playwright, Postman |
 | Delivery | GitHub Actions, Docker, Docker Compose, Vercel, Render, Neon |
 
@@ -55,7 +55,10 @@ flowchart LR
     U[User] --> F[React frontend / Vercel]
     F -->|HTTPS REST API / JWT| B[Spring Boot / Render]
     B -->|JPA / JDBC| D[(PostgreSQL / Neon)]
-    B -->|Structured generation| A[Groq API]
+    B -->|Structured generation| A[AI router]
+    A --> FLA[Gemini Flash]
+    A --> PRO[Optional Gemini Pro]
+    A --> GQ[Groq fallback]
     G[GitHub repository] --> C[GitHub Actions CI]
     G --> F
     G --> B
@@ -83,7 +86,7 @@ mindflow-ai/
 
 ### Prerequisites
 
-Java 21, Node.js 24, npm, PostgreSQL, Git and a Groq API key. Docker is required for container-based integration tests and optional containerized backend development.
+Java 21, Node.js 24, npm, PostgreSQL, Git and at least one Gemini or Groq API key. Docker is required for container-based integration tests and optional containerized backend development.
 
 ### 1. Clone the repository
 
@@ -100,7 +103,8 @@ Create a local PostgreSQL database named `mindflow_db`. The local configuration 
 cd mindflow-backend
 $env:DB_PASSWORD = "YOUR_LOCAL_DATABASE_PASSWORD"
 $env:JWT_SECRET = "YOUR_BASE64_ENCODED_32_BYTE_OR_LONGER_SECRET"
-$env:GROQ_API_KEY = "YOUR_GROQ_API_KEY"
+$env:GROQ_API_KEY = "YOUR_GROQ_API_KEY" # optional fallback
+# Optional: $env:GEMINI_API_KEY = "YOUR_GEMINI_API_KEY"
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -138,7 +142,7 @@ Open `http://localhost:5173`.
 | Health | `GET /api/health` |
 | Authentication | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
 | Mind maps | `/api/mindmaps`, `/api/mindmaps/{id}/graph` |
-| AI mind maps | `POST /api/ai/mindmaps/generate` |
+| AI mind maps | `POST /api/ai/mindmaps/generate`, `POST /api/ai/mindmaps/{mapId}/nodes/{nodeId}/expand` (read-only preview) |
 | Notes | `/api/notes`, `POST /api/notes/generate`, `POST /api/notes/generate/from-node` |
 | Quizzes | `/api/quizzes`, `POST /api/quizzes/generate`, `POST /api/quizzes/{quizId}/submit` |
 | Progress | `GET /api/progress/overview`, `GET /api/progress/quiz-performance`, `GET /api/progress/activity` |
@@ -181,7 +185,7 @@ Production tests cover health, CORS, protected routing, mobile validation and th
 | Frontend | Vercel (Vite build, SPA routing) |
 | Backend | Render (Docker, production Spring profile) |
 | Database | Neon PostgreSQL |
-| AI provider | Groq |
+| AI provider | Gemini Flash / optional Pro / Groq fallback |
 
 Backend production environment variables:
 
@@ -191,7 +195,13 @@ Backend production environment variables:
 | `DATABASE_URL` | PostgreSQL JDBC connection URL |
 | `DB_USERNAME` / `DB_PASSWORD` | Database credentials |
 | `JWT_SECRET` | JWT signing secret |
-| `GROQ_API_KEY` | Server-side AI credential |
+| `GROQ_API_KEY` | Existing server-side AI credential (fallback or primary without Gemini) |
+| `GEMINI_API_KEY` | Optional Google AI Studio API credential; never expose in frontend |
+| `AI_PROVIDER` | `auto` (default), `gemini`, `groq` or explicitly enabled `gemini-pro` |
+| `AI_FALLBACK_ENABLED` | `true` by default; falls back only to configured Flash/Groq |
+| `GEMINI_FLASH_MODEL` | `gemini-3.8-flash` by default; override based on your API access |
+| `GEMINI_PRO_ENABLED` | `false` by default; opt in only after confirming billing/quotas |
+| `GEMINI_PRO_MODEL` | `gemini-3.1-pro-preview` by default; configurable |
 | `CORS_ALLOWED_ORIGINS` | Allowed frontend origin |
 | `AI_REQUESTS_PER_MINUTE` | Per-user AI request limit (configured as 5) |
 
@@ -209,7 +219,7 @@ Set `VITE_API_BASE_URL` on Vercel to the deployed backend API URL, including `/a
 
 - AI-generated learning content may contain inaccuracies and should be verified against authoritative study material.
 - Free-tier Render hosting can introduce cold-start delays (30–60s after inactivity); the login and registration screens provide progressive cold-start status and cancellation/retry controls.
-- AI availability and latency depend on Groq provider quotas and service health.
+- AI availability and latency depend on configured provider quotas and service health. Pro API usage can incur charges; it is disabled by default. A Google AI subscription does not establish API quota for this deployment.
 - The per-user AI rate limiter (`AiRequestLimiter`) is instance-local; a distributed store (e.g., Redis) would be needed for multi-instance deployments.
 
 ## Project purpose
