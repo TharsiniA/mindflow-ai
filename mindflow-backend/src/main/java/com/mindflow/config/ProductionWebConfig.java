@@ -44,6 +44,7 @@ public class ProductionWebConfig implements WebMvcConfigurer {
             }
         }).addPathPatterns(
                 "/api/ai/mindmaps/generate",
+                "/api/ai/mindmaps/*/nodes/*/expand",
                 "/api/notes/generate",
                 "/api/notes/generate/from-node",
                 "/api/quizzes/generate");
