@@ -3,6 +3,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -217,6 +218,18 @@ public class QuizService {
         // Save quiz
         quizRepository.save(quiz);
 
+        // Assign correct-answer positions independently of the AI's ordering.
+        // Each randomized group of four uses A, B, C and D once, while the
+        // remaining distractors are shuffled. This prevents an all-A quiz.
+        List<Integer> correctPositions = new ArrayList<>();
+        for (int i = 0; i < generatedQuiz.getQuestions().size(); i++) {
+            if (i % 4 == 0) {
+                List<Integer> group = new ArrayList<>(List.of(0, 1, 2, 3));
+                Collections.shuffle(group);
+                correctPositions.addAll(group);
+            }
+        }
+
         // Save questions and options
         for (int i = 0;
              i < generatedQuiz.getQuestions().size();
@@ -231,18 +244,23 @@ public class QuizService {
                     generatedQuestion.getQuestionText());
             question.setQuestionOrder(i + 1);
 
-            for (GeneratedQuiz.GeneratedOption generatedOption
-                    : generatedQuestion.getOptions()) {
+            // The validator has already confirmed exactly one correct answer.
+            List<GeneratedQuiz.GeneratedOption> ordered =
+                    new ArrayList<>(generatedQuestion.getOptions());
+            GeneratedQuiz.GeneratedOption correct = ordered.stream()
+                    .filter(GeneratedQuiz.GeneratedOption::isCorrect)
+                    .findFirst().orElseThrow();
+            ordered.remove(correct);
+            Collections.shuffle(ordered);
+            ordered.add(correctPositions.get(i), correct);
 
+            for (int j = 0; j < ordered.size(); j++) {
+                GeneratedQuiz.GeneratedOption generatedOption = ordered.get(j);
                 QuizOption option = new QuizOption();
                 option.setQuestion(question);
-                option.setOptionLabel(
-                        generatedOption.getOptionLabel());
-                option.setOptionText(
-                        generatedOption.getOptionText());
-                option.setCorrect(
-                        generatedOption.isCorrect());
-
+                option.setOptionLabel(String.valueOf((char) ('A' + j)));
+                option.setOptionText(generatedOption.getOptionText());
+                option.setCorrect(generatedOption.isCorrect());
                 question.getOptions().add(option);
             }
 
@@ -727,3 +745,4 @@ public class QuizService {
                 return response;
         }
  }
+
