@@ -220,6 +220,23 @@ class BackendIntegrationTest {
         long firstNodeId = root.path("id").asLong();
         long version = created.path("version").asLong();
 
+        // Concept preview is ownership-protected, version-aware and read-only.
+        String expandPath = "/ai/mindmaps/" + mapId + "/nodes/" + firstNodeId + "/expand";
+        when(ai.generateJson(anyString(), eq(com.mindflow.ai.schema.AiSchemas.CONCEPT_EXPANSION)))
+                .thenReturn("""
+                        {"explanation":"Binary trees have at most two children per node.",
+                         "example":"A binary search tree stores ordered keys.",
+                         "children":[{"label":"Tree height","relationship":"measures"}]}
+                        """);
+        call("POST", expandPath, null, Map.of("expectedVersion", version), 401);
+        call("POST", expandPath, other, Map.of("expectedVersion", version), 404);
+        call("POST", expandPath, owner, Map.of("expectedVersion", version + 1), 409);
+        JsonNode expanded = call("POST", expandPath, owner, Map.of("expectedVersion", version), 200);
+        assertEquals("Tree height", expanded.path("children").get(0).path("label").asText());
+        JsonNode afterPreview = call("GET", "/mindmaps/" + mapId, owner, null, 200);
+        assertEquals(version, afterPreview.path("version").asLong());
+        assertEquals(8, afterPreview.path("nodes").size());
+
         // Cross-user isolation on mind map and graph update
         call("GET", "/mindmaps/" + mapId, other, null, 404);
         call("PUT", "/mindmaps/" + mapId + "/graph", other, Map.of(
