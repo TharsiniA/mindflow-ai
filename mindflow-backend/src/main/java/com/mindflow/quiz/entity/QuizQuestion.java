@@ -36,6 +36,7 @@ public class QuizQuestion {
         cascade = CascadeType.ALL,
         orphanRemoval = true
     )
+    @OrderBy("optionLabel ASC")
     private List<QuizOption> options = new ArrayList<>();
 
     public QuizQuestion() {
@@ -83,3 +84,4 @@ public class QuizQuestion {
         this.options = options;
     }
 }
+
