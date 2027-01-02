@@ -146,6 +146,20 @@ public final class AiSchemas {
                     )
             );
 
+    public static final AiResponseSchema CONCEPT_EXPANSION = new AiResponseSchema(
+            "concept_expansion",
+            Map.of("type", "object",
+                    "properties", Map.of(
+                            "explanation", stringType(),
+                            "example", stringType(),
+                            "children", Map.of("type", "array", "items", Map.of(
+                                    "type", "object",
+                                    "properties", Map.of("label", stringType(), "relationship", stringType()),
+                                    "required", List.of("label", "relationship"),
+                                    "additionalProperties", false))),
+                    "required", List.of("explanation", "example", "children"),
+                    "additionalProperties", false));
+
     // Common String Type
     private static Map<String, Object> stringType() {
         return Map.of("type", "string");

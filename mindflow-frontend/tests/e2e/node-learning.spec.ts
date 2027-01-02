@@ -51,7 +51,7 @@ test("NODE-001 generate notes and quiz for a saved node", async ({ page }) => {
     await route.fulfill({ json: { id: 2 } });
   });
   await page.goto("/mindmaps/123");
-  await page.getByText("Root", { exact: true }).click();
+  await page.locator(".react-flow__node").getByText("Root", { exact: true }).click();
   await page.getByRole("button", { name: "Generate node notes" }).click();
   await expect(page.getByText("Root notes", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Generate node quiz" }).click();

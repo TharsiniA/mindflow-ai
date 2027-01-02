@@ -4,140 +4,70 @@ import com.mindflow.ai.config.AiProperties;
 import com.mindflow.ai.exception.AiGenerationException;
 import com.mindflow.ai.provider.AiProvider;
 import com.mindflow.ai.schema.AiResponseSchema;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class AiGenerationService {
-
-    private static final Logger logger =
-            LoggerFactory.getLogger(AiGenerationService.class);
-
+    private static final Logger logger = LoggerFactory.getLogger(AiGenerationService.class);
     private final List<AiProvider> providers;
     private final AiProperties properties;
 
-    public AiGenerationService(
-            List<AiProvider> providers,
-            AiProperties properties) {
-
+    public AiGenerationService(List<AiProvider> providers, AiProperties properties) {
         this.providers = providers;
         this.properties = properties;
     }
 
-    // Existing JSON mode
     public String generateJson(String prompt) {
-
-        return executeGeneration(prompt, null);
+        return execute(prompt, null);
     }
 
-    // Structured Outputs mode
-    public String generateJson(
-            String prompt,
-            AiResponseSchema responseSchema) {
+    public String generateJson(String prompt, AiResponseSchema schema) {
+        if (schema == null) throw new IllegalArgumentException("Response schema is required");
+        return execute(prompt, schema);
+    }
 
-        if (responseSchema == null) {
-            throw new IllegalArgumentException(
-                    "Response schema is required"
-            );
+    private boolean hasKey(AiProperties.ProviderConfig config) {
+        return config != null && config.apiKey() != null && !config.apiKey().isBlank();
+    }
+
+    private String execute(String prompt, AiResponseSchema schema) {
+        String configured = properties.provider().toLowerCase(Locale.ROOT);
+        String primary = configured.equals("auto")
+                ? (hasKey(properties.gemini()) ? "gemini" : "groq") : configured;
+        // Advanced concept requests may use Pro only when the optional bean is enabled.
+        if (configured.equals("auto") && schema != null && schema.name().equals("concept_expansion")
+                && hasKey(properties.gemini())
+                && providers.stream().anyMatch(p -> p.getName().equals("gemini-pro"))) {
+            primary = "gemini-pro";
         }
-
-        return executeGeneration(
-                prompt,
-                responseSchema
-        );
-    }
-
-    // Shared provider selection and fallback logic
-    private String executeGeneration(
-            String prompt,
-            AiResponseSchema responseSchema) {
-
-        AiProvider primaryProvider = providers.stream()
-                .filter(provider ->
-                        provider.getName().equalsIgnoreCase(
-                                properties.provider()))
-                .findFirst()
-                .orElseThrow(() ->
-                        new AiGenerationException(
-                                "Configured AI provider not found"));
-
-        try {
-
-            logger.info(
-                    "Using AI provider: {}",
-                    primaryProvider.getName()
-            );
-
-            return generateWithProvider(
-                    primaryProvider,
-                    prompt,
-                    responseSchema
-            );
-
-        } catch (AiGenerationException exception) {
-
-            logger.warn(
-                    "Primary AI provider failed: {}",
-                    primaryProvider.getName()
-            );
-
-            if (!properties.fallbackEnabled()) {
-                throw exception;
+        LinkedHashSet<String> order = new LinkedHashSet<>();
+        order.add(primary);
+        if (properties.fallbackEnabled()) {
+            if (hasKey(properties.gemini())) order.add("gemini");
+            if (hasKey(properties.groq())) order.add("groq");
+        }
+        AiGenerationException last = null;
+        for (String name : order) {
+            AiProvider provider = providers.stream().filter(p -> p.getName().equalsIgnoreCase(name))
+                    .findFirst().orElse(null);
+            if (provider == null) {
+                if (name.equals(primary)) throw new AiGenerationException("Configured AI provider not found");
+                continue;
             }
-
-            for (AiProvider fallbackProvider : providers) {
-
-                if (fallbackProvider.getName().equalsIgnoreCase(
-                        primaryProvider.getName())) {
-                    continue;
-                }
-
-                try {
-
-                    logger.info(
-                            "Using fallback AI provider: {}",
-                            fallbackProvider.getName()
-                    );
-
-                    return generateWithProvider(
-                            fallbackProvider,
-                            prompt,
-                            responseSchema
-                    );
-
-                } catch (AiGenerationException fallbackException) {
-
-                    logger.warn(
-                            "Fallback AI provider failed: {}",
-                            fallbackProvider.getName()
-                    );
-                }
+            try {
+                logger.info("Using AI provider: {}", name);
+                return schema == null ? provider.generateJson(prompt) : provider.generateJson(prompt, schema);
+            } catch (AiGenerationException e) {
+                last = e;
+                logger.warn("AI provider failed: {}", name);
             }
-
-            throw new AiGenerationException(
-                    "All AI providers failed"
-            );
         }
-    }
-
-    // Select generation mode
-    private String generateWithProvider(
-            AiProvider provider,
-            String prompt,
-            AiResponseSchema responseSchema) {
-
-        if (responseSchema == null) {
-
-            return provider.generateJson(prompt);
-        }
-
-        return provider.generateJson(
-                prompt,
-                responseSchema
-        );
+        throw last == null ? new AiGenerationException("No AI provider available") : last;
     }
 }

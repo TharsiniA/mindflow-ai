@@ -98,16 +98,16 @@ test('PROD-003 live learning journey', async ({ page }) => {
     await page.getByRole('button', { name: 'Save graph' }).click()
     await expect(page.getByText('Graph saved successfully.')).toBeVisible()
     await page.reload()
-    await expect(page.getByText('Production QA saved node', { exact: true }).first()).toBeVisible()
+    await expect(page.locator('.react-flow__node').getByText('Production QA saved node', { exact: true })).toBeVisible()
   })
 
   await test.step('Generate node notes', async () => {
     await page.locator('.react-flow__controls-fitview').click()
 
-    const savedNode = page.getByText(
+    const savedNode = page.locator('.react-flow__node').getByText(
       'Production QA saved node',
       { exact: true }
-    ).first()
+    )
 
     await expect(savedNode).toBeVisible()
     await savedNode.click()
