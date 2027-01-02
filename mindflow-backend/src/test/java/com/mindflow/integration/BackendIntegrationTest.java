@@ -331,20 +331,40 @@ class BackendIntegrationTest {
         // Cross-user isolation
         call("GET", "/quizzes/" + quizId, other, null, 404);
 
-        // Submit 4 correct + 1 wrong -> 4/5 = 80%
+        // Correct answers must move even when the model favors option A.
+        // The first four questions use every answer position exactly once.
+        JsonNode reloaded = call("GET", "/quizzes/" + quizId, owner, null, 200);
+        assertEquals(quiz.path("questions"), reloaded.path("questions"));
+        java.util.List<String> correctTexts = java.util.List.of(
+                "The array is sorted", "O(log n)", "About half",
+                "To avoid integer overflow", "The key was not found");
+        java.util.Set<String> firstFourCorrectLabels = new java.util.HashSet<>();
         java.util.List<Map<String, Object>> answers = new java.util.ArrayList<>();
         for (int i = 0; i < 5; i++) {
             JsonNode q = quiz.path("questions").get(i);
-            long qId = q.path("id").asLong();
-            int pickIdx = (i == 1) ? 0 : (i == 0 || i >= 2 ? 0 : 1);
-            // Q0 A is correct; Q1 B is correct so picking index 0 (A) is wrong; Q2..Q4 A is correct
-            if (i == 1) {
-                pickIdx = 0; // wrong
-            } else {
-                pickIdx = 0; // A is correct
+            JsonNode options = q.path("options");
+            assertEquals(4, options.size());
+            JsonNode correct = null;
+            JsonNode incorrect = null;
+            for (int j = 0; j < 4; j++) {
+                JsonNode option = options.get(j);
+                assertEquals(String.valueOf((char) ('A' + j)), option.path("optionLabel").asText());
+                assertFalse(option.has("correct"), "Answer key leaked before submission");
+                if (correctTexts.get(i).equals(option.path("optionText").asText())) {
+                    correct = option;
+                } else {
+                    incorrect = option;
+                }
             }
-            answers.add(Map.of("questionId", qId, "selectedOptionId", q.path("options").get(pickIdx).path("id").asLong()));
+            assertNotNull(correct);
+            assertNotNull(incorrect);
+            if (i < 4) firstFourCorrectLabels.add(correct.path("optionLabel").asText());
+            // Choose the genuine correct answer by text, not by positional assumption.
+            JsonNode selected = i == 1 ? incorrect : correct;
+            answers.add(Map.of("questionId", q.path("id").asLong(),
+                    "selectedOptionId", selected.path("id").asLong()));
         }
+        assertEquals(java.util.Set.of("A", "B", "C", "D"), firstFourCorrectLabels);
 
         JsonNode result = call("POST", "/quizzes/" + quizId + "/submit", owner, Map.of("answers", answers), 200);
         assertEquals(4, result.path("score").asInt());
@@ -357,3 +377,4 @@ class BackendIntegrationTest {
         call("GET", "/quizzes/attempts/" + attemptId, owner, null, 200);
     }
 }
+
