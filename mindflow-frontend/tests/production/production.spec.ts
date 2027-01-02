@@ -93,6 +93,29 @@ test('PROD-003 live learning journey', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 
     await page.setViewportSize({ width: 1280, height: 720 })
+    const root = map.nodes.find((node: { positionX: number; positionY: number }) =>
+      node.positionX === 0 && node.positionY === 0) ?? map.nodes[0]
+    const navigation = page.getByRole('region', { name: 'Mind map navigation' })
+    await navigation.getByRole('combobox', { name: 'Concept', exact: true }).selectOption(String(root.id))
+    await navigation.getByRole('button', { name: 'Collapse branch' }).click()
+    await expect(navigation).toContainText(`1/${map.nodes.length} concepts visible`)
+    await navigation.getByRole('button', { name: 'Expand branch' }).click()
+    await expect(navigation).toContainText(`${map.nodes.length}/${map.nodes.length} concepts visible`)
+    const expansion = await generate(page, `ai/mindmaps/${mapId}/nodes/${root.id}/expand`, 'Explore concept')
+    expect(expansion.explanation).toBeTruthy()
+    expect(expansion.example).toBeTruthy()
+    expect(expansion.children.length).toBeGreaterThan(0)
+    const explorer = page.getByRole('region', { name: 'Concept explorer' })
+    await expect(explorer.getByText(expansion.explanation, { exact: true })).toBeVisible()
+    const choices = explorer.getByRole('checkbox')
+    for (let index = 1; index < expansion.children.length; index++) {
+      await choices.nth(index).uncheck()
+    }
+    await explorer.getByRole('button', { name: 'Add 1 selected concepts' }).click()
+    await page.getByRole('button', { name: 'Save graph' }).click()
+    await expect(page.getByText('Graph saved successfully.')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('.react-flow__node').getByText(expansion.children[0].label, { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Add node' }).click()
     await page.getByLabel('Node label').fill('Production QA saved node')
     await page.getByRole('button', { name: 'Save graph' }).click()
@@ -142,8 +165,17 @@ test('PROD-003 live learning journey', async ({ page }) => {
     }
     const result = await generate(page, `quizzes/${quiz.id}/submit`, 'Submit quiz')
     expect(result.totalQuestions).toBe(5)
-    expect(result.score).toBeGreaterThanOrEqual(0)
-    expect(result.score).toBeLessThanOrEqual(5)
+    // One of the first four correct answers must be A; the fifth may also be A.
+    expect(result.score).toBeGreaterThanOrEqual(1)
+    expect(result.score).toBeLessThanOrEqual(2)
+    const firstFourLabels = quiz.questions.slice(0, 4).map((question: {
+      id: number; options: { id: number; optionLabel: string }[]
+    }) => {
+      const answer = result.answers.find((item: { questionId: number; correctOptionId: number }) =>
+        item.questionId === question.id)
+      return question.options.find(option => option.id === answer?.correctOptionId)?.optionLabel
+    })
+    expect(new Set(firstFourLabels)).toEqual(new Set(['A', 'B', 'C', 'D']))
     await expect(page.getByRole('heading', { name: 'Quiz results' })).toBeVisible()
   })
 
@@ -160,3 +192,4 @@ test('PROD-003 live learning journey', async ({ page }) => {
     await expect(page).toHaveURL(/\/login$/)
   })
 })
+
