@@ -1,0 +1,35 @@
+name: Production QA
+
+# Explicit only: this test creates a dedicated account and uses the live AI service.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mindflow-frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mindflow-frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run live QA on dedicated test account
+        run: npx playwright test --config=playwright.production.config.ts
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: production-qa-evidence
+          path: |
+            mindflow-frontend/playwright-report/production/
+            mindflow-frontend/test-results/production/
