@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import { useSearchParams } from "react-router-dom";
 import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import { apiClient, apiError } from "@/services/api-client";
@@ -29,6 +30,25 @@ export default function StudyNotesPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [retry, setRetry] = useState(0);
+  const [params] = useSearchParams();
+  const noteId = params.get("note");
+
+  useEffect(() => {
+    if (!noteId || !/^\d+$/.test(noteId)) return;
+    const controller = new AbortController();
+    apiClient.get<StudyNote>(`/notes/${noteId}`, { signal: controller.signal })
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        setSelected(data);
+        setTitle(data.title);
+        setContent(data.content);
+        setEditing(false);
+      })
+      .catch((failure: unknown) => {
+        if (!controller.signal.aborted) setError(apiError(failure));
+      });
+    return () => controller.abort();
+  }, [noteId]);
 
   useEffect(() => {
     let active = true;

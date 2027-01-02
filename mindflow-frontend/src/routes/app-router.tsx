@@ -8,6 +8,10 @@ import MindMapsPage from '@/pages/mindmaps/mindmaps-page'
 import StudyNotesPage from '@/pages/notes/study-notes-page'
 import LandingPage from '@/pages/landing/landing-page'
 import LoginPage from '@/pages/auth/login-page'
+import ForgotPasswordPage from '@/pages/auth/forgot-password-page'
+import ResetPasswordPage from '@/pages/auth/reset-password-page'
+import FlashcardsPage from '@/pages/study-tools/flashcards-page'
+import StudyAssistantPage from '@/pages/study-tools/study-assistant-page'
 import RegisterPage from '@/pages/auth/register-page'
 import { AuthProvider } from '@/providers/auth-provider'
 import { ProtectedRoute } from './protected-route'
@@ -35,6 +39,8 @@ export function AppRouter() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route element={<ProtectedRoute />}>
             <Route element={<WorkspaceLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
@@ -44,6 +50,8 @@ export function AppRouter() {
               <Route path="/quizzes" element={<QuizPage />} />
               <Route path="/quizzes/:id" element={<QuizPlayer />} />
               <Route path="/progress" element={<ProgressPage />} />
+              <Route path="/flashcards" element={<FlashcardsPage />} />
+              <Route path="/study-assistant" element={<StudyAssistantPage />} />
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Route>

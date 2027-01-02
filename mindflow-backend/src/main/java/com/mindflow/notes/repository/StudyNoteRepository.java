@@ -13,6 +13,8 @@ public interface StudyNoteRepository
             Long userId
     );
 
+    List<StudyNote> findTop50ByUserIdOrderByUpdatedAtDesc(Long userId);
+
     Optional<StudyNote> findByIdAndUserId(
             Long id,
             Long userId

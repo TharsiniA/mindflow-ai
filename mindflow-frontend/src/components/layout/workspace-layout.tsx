@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { LayoutDashboard, Network, BookOpen, ListChecks, ChartNoAxesCombined, Settings, Menu, PanelLeftClose, PanelLeftOpen, LogOut, ChevronDown } from 'lucide-react'
+import { LayoutDashboard, Network, BookOpen, ListChecks, ChartNoAxesCombined, Settings, Menu, PanelLeftClose, PanelLeftOpen, LogOut, ChevronDown, Layers, MessageSquare } from 'lucide-react'
 import { BrandLogo } from '@/components/shared/brand-logo'
 import { ThemeSwitcher } from '@/components/shared/theme-switcher'
 import { Button } from '@/components/ui/button'
@@ -13,6 +13,8 @@ const navigation = [
   { path: '/mindmaps', label: 'Mind Maps', icon: Network },
   { path: '/notes', label: 'Study Notes', icon: BookOpen },
   { path: '/quizzes', label: 'Quizzes', icon: ListChecks },
+  { path: '/flashcards', label: 'Flashcards', icon: Layers },
+  { path: '/study-assistant', label: 'Study Assistant', icon: MessageSquare },
   { path: '/progress', label: 'Progress', icon: ChartNoAxesCombined },
   { path: '/settings', label: 'Settings', icon: Settings },
 ]

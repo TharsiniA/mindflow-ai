@@ -30,6 +30,35 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "password_version", nullable = false)
+    private long passwordVersion;
+
+    @Column(name = "password_reset_hash", length = 64)
+    private String passwordResetHash;
+
+    @Column(name = "password_reset_expires_at")
+    private LocalDateTime passwordResetExpiresAt;
+
+    @Column(name = "password_reset_requested_at")
+    private LocalDateTime passwordResetRequestedAt;
+
+    public long getPasswordVersion() { return passwordVersion; }
+    public void invalidatePasswordSessions() { passwordVersion++; }
+    public String getPasswordResetHash() { return passwordResetHash; }
+    public LocalDateTime getPasswordResetExpiresAt() { return passwordResetExpiresAt; }
+    public LocalDateTime getPasswordResetRequestedAt() { return passwordResetRequestedAt; }
+
+    public void setPasswordReset(String hash, LocalDateTime expiresAt, LocalDateTime requestedAt) {
+        passwordResetHash = hash;
+        passwordResetExpiresAt = expiresAt;
+        passwordResetRequestedAt = requestedAt;
+    }
+
+    public void clearPasswordReset() {
+        passwordResetHash = null;
+        passwordResetExpiresAt = null;
+    }
+
     public User() {
     }
 

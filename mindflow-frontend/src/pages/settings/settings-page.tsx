@@ -1,4 +1,5 @@
 import { useAuth } from '@/hooks/use-auth'
+import ChangePasswordForm from './change-password-form'
 import { useTheme } from '@/hooks/use-theme'
 import { Button } from '@/components/ui/button'
 
@@ -43,6 +44,8 @@ export default function SettingsPage() {
           Account details are currently read-only.
         </p>
       </section>
+
+      <ChangePasswordForm onChanged={logout} />
 
       <section className="space-y-4 rounded-2xl border bg-card p-5 sm:p-6">
         <h2 className="text-xl font-semibold">Appearance</h2>
