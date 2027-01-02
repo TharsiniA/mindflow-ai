@@ -36,6 +36,7 @@ public class JwtService {
 
         return Jwts.builder()
                 .subject(userDetails.getUsername())
+                .claim("passwordVersion", passwordVersion(userDetails))
                 .issuedAt(now)
                 .expiration(
                     new Date(now.getTime() + jwtExpiration)
@@ -67,12 +68,23 @@ public class JwtService {
         try {
             String username = extractUsername(token);
 
+            Object version = extractAllClaims(token).get("passwordVersion");
+            if (version != null && !(version instanceof Number)) return false;
+            // Existing tokens (issued before password-version support) are version 0.
+            long issuedVersion = version == null ? 0 : ((Number) version).longValue();
             return username.equals(userDetails.getUsername())
+                    && issuedVersion == passwordVersion(userDetails)
                     && !isTokenExpired(token);
 
         } catch (JwtException | IllegalArgumentException ex) {
             return false;
         }
+    }
+
+    private long passwordVersion(UserDetails details) {
+        return details instanceof MindFlowUserDetails mindFlow
+                ? mindFlow.getPasswordVersion()
+                : 0L;
     }
 
     // Verify signature and extract claims

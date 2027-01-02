@@ -8,7 +8,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { Network, BookOpen, ListChecks, Target } from "lucide-react";
+import { Network, BookOpen, ListChecks, Target, Layers, MessageSquare, ArrowRight, Sparkles } from "lucide-react";
 import { apiClient, apiError } from "@/services/api-client";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,20 @@ type Data = {
   activity: Activity[];
 };
 const panel = "min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm";
+
+function resourcePath(activity: Activity) {
+  if (activity.activityType === "MIND_MAP_CREATED") return `/mindmaps/${activity.referenceId}`;
+  if (activity.activityType === "STUDY_NOTE_CREATED") return `/notes?note=${activity.referenceId}`;
+  return `/quizzes/${activity.referenceId}`;
+}
+
+function nextStep(overview: Overview) {
+  if (!overview.totalMindMaps) return { title: "Visualize your first topic", detail: "Create a mind map to connect the concepts you are learning.", path: "/mindmaps", action: "Create mind map" };
+  if (!overview.totalStudyNotes) return { title: "Deepen your understanding", detail: "Turn a topic or concept into structured study notes.", path: "/notes", action: "Create study notes" };
+  if (!overview.totalQuizzes || !overview.totalQuizAttempts) return { title: "Check your knowledge", detail: "Practice with a quiz and unlock your learning accuracy trends.", path: "/quizzes", action: "Practice quiz" };
+  if (overview.accuracy < 70) return { title: "Review concepts and try again", detail: "Use flashcards for active recall before your next quiz.", path: "/flashcards", action: "Review flashcards" };
+  return { title: "Go deeper with your saved notes", detail: "Ask the Study Assistant a specific question and review supporting excerpts.", path: "/study-assistant", action: "Ask your notes" };
+}
 export default function DashboardPage() {
   const { user, logout } = useAuth();
   const [data, setData] = useState<Data | null>(null);
@@ -96,6 +110,8 @@ export default function DashboardPage() {
         ),
       )
       .slice(0, 5) ?? [];
+  const recommendation = data ? nextStep(data.overview) : null;
+  const latestResource = resources[0];
   return (
     <div className="space-y-6">
       <section className="rounded-3xl border border-border bg-card p-6 sm:p-8">
@@ -115,11 +131,13 @@ export default function DashboardPage() {
           Sign out
         </Button>
       </section>
-      <section aria-label="Quick actions" className="grid gap-3 sm:grid-cols-3">
+      <section aria-label="Quick actions" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {[
           { label: "Generate mind map", path: "/mindmaps", Icon: Network },
           { label: "Generate study notes", path: "/notes", Icon: BookOpen },
           { label: "Create quiz", path: "/quizzes", Icon: ListChecks },
+          { label: "Review flashcards", path: "/flashcards", Icon: Layers },
+          { label: "Ask study assistant", path: "/study-assistant", Icon: MessageSquare },
         ].map(({ label, path, Icon }) => (
           <Link
             key={path}
@@ -174,6 +192,24 @@ export default function DashboardPage() {
               </div>
             ))}
           </section>
+          {recommendation && (
+            <section aria-label="Recommended next step" className="grid gap-4 lg:grid-cols-2">
+              <div className="min-w-0 rounded-2xl border border-brand/25 bg-brand/5 p-5">
+                <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-brand"><Sparkles className="size-4" /> Recommended next step</div>
+                <h2 className="text-lg font-bold">{recommendation.title}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{recommendation.detail}</p>
+                <Link to={recommendation.path} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline">{recommendation.action} <ArrowRight className="size-4" /></Link>
+              </div>
+              <div className={panel}>
+                <h2 className="text-lg font-semibold">Continue learning</h2>
+                {latestResource ? <>
+                  <p className="mt-2 break-words font-medium">{latestResource.title}</p>
+                  <p className="mt-1 break-words text-sm text-muted-foreground">{latestResource.description}</p>
+                  <Link to={resourcePath(latestResource)} className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand">Open resource <ArrowRight className="size-4" /></Link>
+                </> : <p className="mt-2 text-sm text-muted-foreground">Your newest learning resource will appear here so you can pick up where you left off.</p>}
+              </div>
+            </section>
+          )}
           <div className="grid gap-4 xl:grid-cols-3">
             <section className={`${panel} xl:col-span-2`}>
               <h2 className="text-lg font-semibold">Quiz performance</h2>
@@ -274,13 +310,7 @@ export default function DashboardPage() {
                 resources.map((a, i) => (
                   <Link
                     key={`${a.activityType}-${a.referenceId}-${i}`}
-                    to={
-                      a.activityType === "MIND_MAP_CREATED"
-                        ? "/mindmaps"
-                        : a.activityType === "STUDY_NOTE_CREATED"
-                          ? "/notes"
-                          : "/quizzes"
-                    }
+                    to={resourcePath(a)}
                     className="block break-words border-b border-border py-4 font-medium hover:text-brand"
                   >
                     {a.title}

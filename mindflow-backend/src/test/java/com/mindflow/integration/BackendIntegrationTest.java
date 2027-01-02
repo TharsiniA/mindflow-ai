@@ -4,6 +4,11 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mindflow.ai.service.AiGenerationService;
 import com.mindflow.ai.schema.AiResponseSchema;
+import com.mindflow.auth.recovery.PasswordRecoveryService;
+import com.mindflow.user.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -51,6 +56,12 @@ class BackendIntegrationTest {
 
     @MockitoBean
     AiGenerationService ai;
+
+    @Autowired
+    PasswordRecoveryService recovery;
+
+    @Autowired
+    UserRepository users;
 
     private final ObjectMapper json = new ObjectMapper();
     private final HttpClient client = HttpClient.newBuilder()
@@ -375,6 +386,89 @@ class BackendIntegrationTest {
         call("GET", "/quizzes/" + quizId + "/attempts", other, null, 404);
         call("GET", "/quizzes/attempts/" + attemptId, other, null, 404);
         call("GET", "/quizzes/attempts/" + attemptId, owner, null, 200);
+    }
+
+    @Test
+    void passwordResetUsesSingleUseHashAndRevokesSessions() throws Exception {
+        String old = account();
+        String email = call("GET", "/auth/me", old, null, 200).path("email").asText();
+        assertFalse(call("GET", "/auth/password-recovery/status", null, null, 200).path("enabled").asBoolean());
+        call("POST", "/auth/forgot-password", null, Map.of("email", email), 503);
+        var issued = recovery.issue(email).orElseThrow();
+        assertFalse(users.findByEmail(email).orElseThrow().getPasswordResetHash().equals(issued.token()));
+        assertTrue(recovery.issue(email).isEmpty(), "Per-account issuance cooldown");
+        String replacement = "NewSecurePassword123!";
+        call("POST", "/auth/reset-password", null,
+                Map.of("token", issued.token(), "password", replacement), 204);
+        call("GET", "/auth/me", old, null, 401);
+        call("POST", "/auth/login", null, Map.of("email", email, "password", "IntegrationTest123!"), 401);
+        String fresh = call("POST", "/auth/login", null,
+                Map.of("email", email, "password", replacement), 200).path("token").asText();
+        call("GET", "/auth/me", fresh, null, 200);
+        call("POST", "/auth/reset-password", null,
+                Map.of("token", issued.token(), "password", replacement), 400);
+        assertNull(users.findByEmail(email).orElseThrow().getPasswordResetHash());
+    }
+
+    @Test
+    void expiredResetAndAuthenticatedPasswordChange() throws Exception {
+        String token = account();
+        String email = call("GET", "/auth/me", token, null, 200).path("email").asText();
+        var issued = recovery.issue(email).orElseThrow();
+        var user = users.findByEmail(email).orElseThrow();
+        user.setPasswordReset(user.getPasswordResetHash(),
+                LocalDateTime.now(ZoneOffset.UTC).minusMinutes(1),
+                LocalDateTime.now(ZoneOffset.UTC).minusMinutes(3));
+        users.saveAndFlush(user);
+        call("POST", "/auth/reset-password", null, Map.of("token", issued.token(), "password", "ReplacementPassword1"), 400);
+        call("POST", "/auth/change-password", null, Map.of("currentPassword", "IntegrationTest123!", "newPassword", "ReplacementPassword1"), 401);
+        call("POST", "/auth/change-password", token, Map.of("currentPassword", "wrong-password", "newPassword", "ReplacementPassword1"), 400);
+        call("POST", "/auth/change-password", token, Map.of("currentPassword", "IntegrationTest123!", "newPassword", "ReplacementPassword1"), 204);
+        call("GET", "/auth/me", token, null, 401);
+        call("POST", "/auth/login", null, Map.of("email", email, "password", "ReplacementPassword1"), 200);
+    }
+
+    @Test
+    void flashcardsPersistAndAreOwnedByAccount() throws Exception {
+        String owner = account();
+        String other = account();
+        when(ai.generateJson(anyString(), any(AiResponseSchema.class))).thenReturn("""
+                {"title":"SQL review","cards":[
+                {"front":"What is SQL?","back":"A query language."},
+                {"front":"What is a table?","back":"A relation."},
+                {"front":"What is a key?","back":"An identifier."},
+                {"front":"What is a row?","back":"A tuple."},
+                {"front":"What is a column?","back":"An attribute."}]}
+                """);
+        call("POST", "/study-tools/flashcards", null, Map.of("topic","SQL","count",5), 401);
+        call("POST", "/study-tools/flashcards", owner, Map.of("topic","SQL","count",3), 400);
+        JsonNode deck = call("POST", "/study-tools/flashcards", owner, Map.of("topic","SQL","count",5), 201);
+        assertEquals(5, deck.path("cards").size());
+        long id = deck.path("id").asLong();
+        assertEquals(id, call("GET", "/study-tools/flashcards", owner, null, 200).get(0).path("id").asLong());
+        assertEquals(0, call("GET", "/study-tools/flashcards", other, null, 200).size());
+        call("DELETE", "/study-tools/flashcards/" + id, other, null, 404);
+        call("DELETE", "/study-tools/flashcards/" + id, owner, null, 204);
+        assertEquals(0, call("GET", "/study-tools/flashcards", owner, null, 200).size());
+    }
+
+    @Test
+    void groundedAssistantUsesOnlyOwnedNotesAndValidatesCitationIds() throws Exception {
+        String owner = account();
+        String other = account();
+        when(ai.generateJson(anyString(), any(AiResponseSchema.class)))
+                .thenReturn("{\"title\":\"Normalization\",\"content\":\"Normalization reduces redundancy in a relational database.\"}");
+        long id = call("POST", "/notes/generate", owner, Map.of("topic","Normalization"), 201).path("id").asLong();
+        var question = Map.of("question","Explain normalization redundancy", "shareNoteContext",true);
+        call("POST", "/study-tools/ask", owner, Map.of("question","Normalization", "shareNoteContext",false), 400);
+        when(ai.generateJson(anyString(), any(AiResponseSchema.class)))
+                .thenReturn("{\"answer\":\"Normalization reduces redundancy.\",\"sourceIds\":[\"S1\"]}");
+        JsonNode grounded = call("POST", "/study-tools/ask", owner, question, 200);
+        assertEquals(id, grounded.path("sources").get(0).path("noteId").asLong());
+        assertEquals(0, call("POST", "/study-tools/ask", other, question, 200).path("sources").size());
+        when(ai.generateJson(anyString(), any(AiResponseSchema.class)))
+                .thenReturn("{\"answer\":\"Invalid citation\",\"sourceIds\":[\"S99\"]}");
+        call("POST", "/study-tools/ask", owner, question, 502);
     }
 }
 

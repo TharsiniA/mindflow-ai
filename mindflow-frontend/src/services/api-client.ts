@@ -7,7 +7,7 @@ export const apiClient = axios.create({
 });
 apiClient.interceptors.request.use((config) => {
   const token = tokenStorage.get();
-  if (token && !["/auth/login", "/auth/register"].includes(config.url || ""))
+  if (token && !["/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password", "/auth/password-recovery/status"].includes(config.url || ""))
     config.headers.Authorization = `Bearer ${token}`;
   return config;
 });

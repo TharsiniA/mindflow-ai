@@ -219,3 +219,14 @@ test("AUTH-017 Cold-start login wait shows status, supports cancel and retry", a
   );
   await expect(signInBtn).toBeEnabled();
 });
+
+test("AUTH-016 Forgot password shows availability without misleading email delivery", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  await expect(page.getByRole("heading", { name: "Forgot password?" })).toBeVisible();
+  await expect(page.getByText("Email recovery is not configured yet.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Send reset link" })).toBeDisabled();
+  await page.goto("/reset-password");
+  await expect(page.getByRole("alert")).toContainText("missing or invalid");
+});

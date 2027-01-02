@@ -64,3 +64,30 @@ test("DASH-004 API failure and retry", async ({ page }) => {
     page.getByRole("region", { name: "Learning statistics" }),
   ).toBeVisible();
 });
+
+test("DASH-005 personal recommendations and advanced study tools", async ({ page }) => {
+  await expect(page.getByRole("region", { name: "Recommended next step" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Visualize your first topic" })).toBeVisible();
+  await page.getByRole("link", { name: "Review flashcards" }).click();
+  await expect(page.getByRole("heading", { name: "Flashcards", exact: true })).toBeVisible();
+  await page.route("**/api/study-tools/flashcards", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({
+      id: 123, topic: "SQL", title: "SQL review", createdAt: "2027-01-02T10:00:00",
+      cards: [{ front: "What is SQL?", back: "A query language." }],
+    }) });
+  });
+  await page.getByLabel("Topic", { exact: true }).fill("SQL");
+  await page.getByRole("button", { name: "Generate flashcards" }).click();
+  await expect(page.getByText("What is SQL?")).toBeVisible();
+  await page.getByRole("button", { name: "Reveal answer" }).click();
+  await expect(page.getByText("A query language.")).toBeVisible();
+  await page.getByRole("button", { name: "I knew it" }).click();
+  await expect(page.getByText("All cards marked known. Great work!")).toBeVisible();
+  await page.getByRole("link", { name: "Study Assistant", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ask your notes" })).toBeDisabled();
+  await page.getByLabel("Your question").fill("What is normalization?");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Ask your notes" }).click();
+  await expect(page.getByText("No relevant saved notes found.", { exact: false })).toBeVisible();
+});

@@ -139,6 +139,16 @@ export default function LoginPage() {
             </p>
           )}
         </div>
+        <div className="text-right">
+          <Link className="text-sm font-semibold text-brand hover:underline" to="/forgot-password">
+            Forgot password?
+          </Link>
+        </div>
+        {location.state?.passwordReset && (
+          <p role="status" className="text-sm text-emerald-600 dark:text-emerald-400">
+            Password updated. Sign in with your new password.
+          </p>
+        )}
         {submitting && slowWait && (
           <div
             role="status"

@@ -47,6 +47,8 @@ public class ProductionWebConfig implements WebMvcConfigurer {
                 "/api/ai/mindmaps/*/nodes/*/expand",
                 "/api/notes/generate",
                 "/api/notes/generate/from-node",
-                "/api/quizzes/generate");
+                "/api/quizzes/generate",
+                "/api/study-tools/flashcards",
+                "/api/study-tools/ask");
     }
 }
