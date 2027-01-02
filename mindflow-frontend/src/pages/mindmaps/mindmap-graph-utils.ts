@@ -38,6 +38,9 @@ const ROOT_ACCENT = "#7c3aed";
 function findRootId(nodes: MindMapFlowNode[], edges: Edge[]): string | null {
   if (!nodes.length) return null;
 
+  const markedRoot = nodes.find((n) => n.data.isRoot);
+  if (markedRoot) return markedRoot.id;
+
   const atOrigin = nodes.find(
     (n) => Math.abs(n.position.x) < 1 && Math.abs(n.position.y) < 1,
   );
@@ -63,6 +66,44 @@ function findRootId(nodes: MindMapFlowNode[], edges: Edge[]): string | null {
     }
   }
   return best.id;
+}
+
+/** A deterministic traversal tree for view-only collapsing, even for manually edited graphs. */
+export function branchChildren(nodes: MindMapFlowNode[], edges: Edge[]) {
+  const children = new Map(nodes.map((node) => [node.id, [] as string[]]));
+  const outgoing = new Map(nodes.map((node) => [node.id, [] as string[]]));
+  for (const edge of edges) {
+    if (outgoing.has(edge.source) && outgoing.has(edge.target)) outgoing.get(edge.source)!.push(edge.target);
+  }
+  const root = findRootId(nodes, edges);
+  const visited = new Set<string>();
+  for (const start of [root, ...nodes.map((node) => node.id)]) {
+    if (!start || visited.has(start)) continue;
+    visited.add(start);
+    const queue = [start];
+    for (let i = 0; i < queue.length; i++) {
+      for (const child of outgoing.get(queue[i]) ?? []) {
+        if (visited.has(child)) continue;
+        visited.add(child);
+        children.get(queue[i])!.push(child);
+        queue.push(child);
+      }
+    }
+  }
+  return children;
+}
+
+export function hiddenBranchNodes(children: Map<string, string[]>, collapsed: Set<string>) {
+  const hidden = new Set<string>();
+  for (const root of collapsed) {
+    const queue = [...(children.get(root) ?? [])];
+    for (let i = 0; i < queue.length; i++) {
+      if (hidden.has(queue[i])) continue;
+      hidden.add(queue[i]);
+      queue.push(...(children.get(queue[i]) ?? []));
+    }
+  }
+  return hidden;
 }
 
 export function decorateFlowGraph(
@@ -168,8 +209,8 @@ export function decorateFlowGraph(
     return {
       ...e,
       type: "default",
-      sourceHandle: e.sourceHandle ?? (goesRight ? "sr" : "sl"),
-      targetHandle: e.targetHandle ?? (goesRight ? "tl" : "tr"),
+      sourceHandle: goesRight ? "sr" : "sl",
+      targetHandle: goesRight ? "tl" : "tr",
       markerEnd: {
         type: MarkerType.ArrowClosed,
         width: 14,

@@ -1,5 +1,6 @@
 import NodeLearningPanel from "./node-learning-panel";
-import { useCallback, useEffect, useRef, useState } from "react";
+import ConceptExplorer, { type ChildConcept } from "./concept-explorer";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ReactFlow,
@@ -35,6 +36,7 @@ import { apiClient, apiError } from "@/services/api-client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
+  branchChildren, hiddenBranchNodes,
   computeClientMindMapLayout,
   decorateFlowGraph,
   exportMindMapPng,
@@ -212,6 +214,20 @@ function Editor({ id }: { id: string }) {
   const [conflict, setConflict] = useState(false);
   const [selected, setSelected] = useState("");
   const [selectedEdge, setSelectedEdge] = useState("");
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [focusId, setFocusId] = useState("");
+  const children = useMemo(() => branchChildren(nodes, edges), [nodes, edges]);
+  const hidden = useMemo(() => {
+    const result = hiddenBranchNodes(children, collapsed);
+    if (focusId && children.has(focusId)) {
+      const subtree = hiddenBranchNodes(children, new Set([focusId]));
+      subtree.add(focusId);
+      for (const id of children.keys()) if (!subtree.has(id)) result.add(id);
+    }
+    return result;
+  }, [children, collapsed, focusId]);
+  const viewNodes = useMemo(() => nodes.map((n) => ({ ...n, hidden: hidden.has(n.id) })), [nodes, hidden]);
+  const viewEdges = useMemo(() => edges.map((e) => ({ ...e, hidden: hidden.has(e.source) || hidden.has(e.target) })), [edges, hidden]);
   const [fitToken, setFitToken] = useState(0);
   const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
   const [isCssFullscreen, setIsCssFullscreen] = useState(false);
@@ -246,6 +262,8 @@ function Editor({ id }: { id: string }) {
       setSelected("");
       setSelectedEdge("");
       setConflict(false);
+      setCollapsed(new Set());
+      setFocusId("");
       if (refit) {
         setFitToken((t) => t + 1);
       }
@@ -391,6 +409,43 @@ function Editor({ id }: { id: string }) {
     setEdges(styled.edges);
     setFitToken((t) => t + 1);
     change();
+  }
+
+  function toggleBranch() {
+    if (!selected || !children.get(selected)?.length) return;
+    setCollapsed((previous) => {
+      const next = new Set(previous);
+      if (next.has(selected)) next.delete(selected); else next.add(selected);
+      return next;
+    });
+    setFitToken((t) => t + 1);
+  }
+
+  function addConcepts(suggestions: ChildConcept[]) {
+    if (!selected || busy || dirty || conflict) return;
+    const labels = new Set(nodes.map((n) => n.data.label.trim().toLowerCase().replace(/\s+/g, " ")));
+    const additions: MindMapFlowNode[] = [];
+    const links: Edge[] = [];
+    for (const child of suggestions) {
+      const key = child.label.trim().toLowerCase().replace(/\s+/g, " ");
+      if (!key || labels.has(key) || nodes.length + additions.length >= 200 || edges.length + links.length >= 500) continue;
+      labels.add(key);
+      const id = crypto.randomUUID();
+      additions.push({ id, type: "mindmap", position: { x: 1, y: 1 }, data: { label: child.label } });
+      links.push({ id: crypto.randomUUID(), source: selected, target: id, label: child.relationship });
+    }
+    if (!additions.length) { setError("No new concepts can be added to this graph."); return; }
+    const allEdges = [...edges, ...links];
+    const laidOut = computeClientMindMapLayout([...nodes, ...additions], allEdges);
+    const styled = decorateFlowGraph(laidOut, allEdges);
+    setNodes(styled.nodes);
+    setEdges(styled.edges);
+    setCollapsed(new Set());
+    setFocusId("");
+    setFitToken((t) => t + 1);
+    change();
+    setError("");
+    setNotice(`Added ${additions.length} concepts. Save graph to keep your new branches.`);
   }
 
   function handleFitView() {
@@ -569,6 +624,21 @@ function Editor({ id }: { id: string }) {
             </Button>
           </div>
 
+          <section aria-label="Mind map navigation" className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3 py-2">
+            <label className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
+              Concept
+              <select aria-label="Concept" className="min-w-0 flex-1 rounded-lg border border-input bg-background px-2 py-1.5" value={selected} onChange={(e) => { setSelected(e.target.value); setSelectedEdge(""); }}>
+                <option value="">Select a concept</option>
+                {nodes.filter((n) => !hidden.has(n.id)).map((n) => <option key={n.id} value={n.id}>{n.data.label}</option>)}
+              </select>
+            </label>
+            <Button size="sm" variant="outline" disabled={!selected || !children.get(selected)?.length} onClick={toggleBranch}>{collapsed.has(selected) ? "Expand branch" : "Collapse branch"}</Button>
+            <Button size="sm" variant="outline" disabled={!selected} onClick={() => { setCollapsed(new Set()); setFocusId(selected); setFitToken((t) => t + 1); }}>Focus branch</Button>
+            <Button size="sm" variant="outline" disabled={!collapsed.size && !focusId} onClick={() => { setCollapsed(new Set()); setFocusId(""); setFitToken((t) => t + 1); }}>Show all</Button>
+            {selected && <Button size="sm" variant="outline" onClick={() => document.querySelector('[aria-label="Concept explorer"]')?.scrollIntoView({ block: "start", behavior: "smooth" })}>Explore details</Button>}
+            <span className="text-xs text-muted-foreground">{nodes.length - hidden.size}/{nodes.length} concepts visible</span>
+          </section>
+
           <div
             ref={panel}
             data-testid="mindmap-canvas-container"
@@ -603,8 +673,8 @@ function Editor({ id }: { id: string }) {
             )}
 
             <ReactFlow
-              nodes={nodes}
-              edges={edges}
+              nodes={viewNodes}
+              edges={viewEdges}
               nodeTypes={nodeTypes}
               onNodesChange={onNodesChange}
               onNodeDragStop={() => change()}
@@ -694,6 +764,10 @@ function Editor({ id }: { id: string }) {
                 Delete node
               </Button>
             </section>
+          )}
+
+          {node && (
+            <ConceptExplorer key={`${id}:${node.id}:${graph.version}:${dirty}`} mapId={id} nodeId={node.data.dbId} label={node.data.label} version={graph.version} dirty={dirty} disabled={busy || conflict} onAdd={addConcepts} />
           )}
 
           {node && (
